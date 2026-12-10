@@ -4,23 +4,23 @@
 // экран входа). Файлы вида пишет пользователь: здесь они только данные, всё проверяется.
 
 use std::path::{Path, PathBuf};
-use neri_px::gfx::Img;
+use xcyshell_px::gfx::Img;
 
 /// папка вида: её отдаёт пользователю установщик, шелл пишет сюда при каждой смене вида.
-/// NERI_GREET_LOOK — для проверок (окружение экрана входа задают greetd и наш конфиг niri)
+/// XCY_LOGIN_LOOK — для проверок (окружение экрана входа задают greetd и наш конфиг niri)
 pub fn look_dir() -> PathBuf {
-    std::env::var_os("NERI_GREET_LOOK").map(PathBuf::from).unwrap_or_else(|| "/var/lib/neri-greet/look".into())
+    std::env::var_os("XCY_LOGIN_LOOK").map(PathBuf::from).unwrap_or_else(|| "/var/lib/xcy-login/look".into())
 }
 /// память экрана входа (последний пользователь и сеанс): папка пользователя greetd
-pub const STATE: &str = "/var/lib/neri-greet/state";
-/// шрифты экрана входа (Tiny5, DotGothic16): NERI_GREET_FONTS, рядом с бинарником (пакет: bin/ и
-/// share/neri-greet/fonts), иначе куда кладёт установщик
+pub const STATE: &str = "/var/lib/xcy-login/state";
+/// шрифты экрана входа (Tiny5, DotGothic16): XCY_LOGIN_FONTS, рядом с бинарником (пакет: bin/ и
+/// share/xcy-login/fonts), иначе куда кладёт установщик
 pub fn fonts_dir() -> PathBuf {
-    if let Some(d) = std::env::var_os("NERI_GREET_FONTS").filter(|d| !d.is_empty()) {
+    if let Some(d) = std::env::var_os("XCY_LOGIN_FONTS").filter(|d| !d.is_empty()) {
         return d.into();
     }
-    let near = neri_px::paths::self_exe().parent().map(|b| b.join("../share/neri-greet/fonts"));
-    near.filter(|d| d.is_dir()).unwrap_or_else(|| "/usr/local/share/neri-greet/fonts".into())
+    let near = xcyshell_px::paths::self_exe().parent().map(|b| b.join("../share/xcy-login/fonts"));
+    near.filter(|d| d.is_dir()).unwrap_or_else(|| "/usr/local/share/xcy-login/fonts".into())
 }
 
 #[derive(Clone, Debug)]
@@ -190,14 +190,14 @@ pub fn last() -> (String, String) {
 pub fn remember(user: &str, session: &str) {
     let d = Path::new(STATE);
     if d.is_dir() {
-        let _ = neri_px::paths::write_atomic(&d.join("last"), &format!("{user}\n{session}\n"));
+        let _ = xcyshell_px::paths::write_atomic(&d.join("last"), &format!("{user}\n{session}\n"));
     }
 }
 
-/// вид, выложенный шеллом: настройки в формате ~/.config/neri/shell.json. Файл пишет пользователь: читается
+/// вид, выложенный шеллом: настройки в формате ~/.config/xcyshell/shell.json. Файл пишет пользователь: читается
 /// только обычный файл (не ссылка) и не больше мегабайта (fifo или /dev/zero под этим именем не подвесят вход)
 pub fn look_json() -> serde_json::Value {
-    neri_px::paths::read_capped_nofollow(&look_dir().join("look.json"), 1 << 20).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(serde_json::Value::Null)
+    xcyshell_px::paths::read_capped_nofollow(&look_dir().join("look.json"), 1 << 20).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(serde_json::Value::Null)
 }
 
 /// что настроено для экрана входа (вкладка шелла «экран входа», ключи greet* в look.json)
@@ -233,7 +233,7 @@ impl Opts {
 /// обои: картинка шелла, уже обрезанная и в тонах палитры (размер первого монитора). Читается с
 /// потолками: файл ≤ 48 МБ, сторона ≤ 8K, память декодера ≤ 160 МБ; RGB сразу в пиксели холста
 pub fn wall() -> Option<Img> {
-    let bytes = neri_px::paths::read_capped_nofollow(&look_dir().join("wall.png"), 48 << 20)?;
+    let bytes = xcyshell_px::paths::read_capped_nofollow(&look_dir().join("wall.png"), 48 << 20)?;
     let mut r = image::ImageReader::with_format(std::io::Cursor::new(&bytes), image::ImageFormat::Png);
     let mut lim = image::Limits::default();
     lim.max_image_width = Some(8192);
@@ -247,13 +247,13 @@ pub fn wall() -> Option<Img> {
         image::DynamicImage::ImageRgb8(i) => i.pixels().map(|p| 0xff00_0000 | (p.0[0] as u32) << 16 | (p.0[1] as u32) << 8 | p.0[2] as u32).collect(),
         other => {
             let i = other.to_rgba8();
-            let out = neri_px::icons::from_rgba(&i);
+            let out = xcyshell_px::icons::from_rgba(&i);
             drop(i);
-            neri_px::trim_heap();
+            xcyshell_px::trim_heap();
             return Some(out);
         }
     };
-    neri_px::trim_heap();
+    xcyshell_px::trim_heap();
     Some(Img { w, h, px })
 }
 
@@ -263,14 +263,14 @@ pub fn power_ok() -> bool {
     Path::new("/run/systemd/seats").is_dir() && runnable("loginctl")
 }
 
-/// как идёт запуск — для greet-session ($XDG_RUNTIME_DIR/neri-greet.status, папка своя): «up N» —
+/// как идёт запуск — для greet-session ($XDG_RUNTIME_DIR/xcy-login.status, папка своя): «up N» —
 /// первый кадр на экране через N мс после старта, «session N» — greetd запускает сеанс. Пишется
 /// до выхода, поэтому быстрый вход никогда не сочтётся сбоем
 pub fn status(what: &str, ms: u128) {
     use std::io::Write;
     use std::os::unix::fs::OpenOptionsExt;
     let Some(d) = std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty()) else { return };
-    let p = Path::new(&d).join("neri-greet.status");
+    let p = Path::new(&d).join("xcy-login.status");
     if let Ok(mut f) = std::fs::OpenOptions::new().write(true).create(true).truncate(true).mode(0o600).custom_flags(libc::O_NOFOLLOW).open(p) {
         let _ = writeln!(f, "{what} {ms}");
     }
@@ -289,7 +289,7 @@ pub fn sys_lang() -> String {
     t.lines().find_map(|l| l.strip_prefix("LANG=")).map(|v| v.trim_matches('"').to_string()).unwrap_or_default()
 }
 
-/// the session command through Neri's wrapper (neri-session): only the plain `niri-session`, and only when the wrapper is there;
+/// the session command through xcyshell's wrapper (xcy-login-session): only the plain `niri-session`, and only when the wrapper is there;
 /// another session (GNOME, Plasma, …) is left alone
 pub fn wrap_session(cmd: Vec<String>, wrapper: &std::path::Path) -> Vec<String> {
     if cmd.first().map(String::as_str) == Some("niri-session") && wrapper.is_file() {
@@ -306,9 +306,9 @@ mod tests {
     use super::split_exec;
     #[test]
     fn the_niri_session_goes_through_the_wrapper_only_when_it_is_there() {
-        let d = std::env::temp_dir().join(format!("neri-wrap-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("xcyshell-wrap-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&d);
-        let w = d.join("neri-session");
+        let w = d.join("xcy-login-session");
         assert_eq!(crate::data::wrap_session(vec!["niri-session".into()], &w), vec!["niri-session"], "no wrapper: unchanged");
         std::fs::write(&w, "#!/bin/sh\n").unwrap();
         assert_eq!(crate::data::wrap_session(vec!["niri-session".into()], &w), vec![w.to_string_lossy().to_string()]);

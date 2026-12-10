@@ -333,36 +333,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "neri-greet"
-version = "3.4.3"
-dependencies = [
- "calloop",
- "calloop-wayland-source",
- "image",
- "libc",
- "neri-px",
- "serde_json",
- "smithay-client-toolkit",
- "wayland-client",
- "wayland-protocols",
-]
-
-[[package]]
-name = "neri-px"
-version = "3.3.1"
-source = "git+https://github.com/HamzaAkramv15/neri?tag=px-v3.3.1#6eda9c48f3d21aa3b833aac78c73689b7fc83dea"
-dependencies = [
- "ab_glyph",
- "image",
- "jpeg-decoder",
- "libc",
- "resvg",
- "serde",
- "serde_json",
- "unicode-bidi",
-]
-
-[[package]]
 name = "num-traits"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -889,6 +859,36 @@ name = "xcursor"
 version = "0.3.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "163b33ed8786455e2fa5d72f554057ce3f3182425434f756cd39c99839d88e23"
+
+[[package]]
+name = "xcy-login"
+version = "3.4.3"
+dependencies = [
+ "calloop",
+ "calloop-wayland-source",
+ "image",
+ "libc",
+ "serde_json",
+ "smithay-client-toolkit",
+ "wayland-client",
+ "wayland-protocols",
+ "xcyshell-px",
+]
+
+[[package]]
+name = "xcyshell-px"
+version = "3.3.1"
+source = "git+https://github.com/xcycx/xcyshell?rev=ab3d5a291c5915a0f040ae695a8b38ee006e61f1#ab3d5a291c5915a0f040ae695a8b38ee006e61f1"
+dependencies = [
+ "ab_glyph",
+ "image",
+ "jpeg-decoder",
+ "libc",
+ "resvg",
+ "serde",
+ "serde_json",
+ "unicode-bidi",
+]
 
 [[package]]
 name = "xkbcommon"

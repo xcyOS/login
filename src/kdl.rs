@@ -1,6 +1,6 @@
-// Конфиг niri для экрана входа (`neri-greet kdl`, его пишет greet-session при каждом старте).
+// Конфиг niri для экрана входа (`xcy-login kdl`, его пишет greet-session при каждом старте).
 // Свой файл niri вида не читает: из look.json берутся только мониторы (то, что написал шелл в
-// ~/.config/neri/niri/outputs.kdl) и раскладки, и каждое значение проверяется по белому списку символов.
+// ~/.config/xcyshell/niri/outputs.kdl) и раскладки, и каждое значение проверяется по белому списку символов.
 // Иначе файл пользователя мог бы дать niri экрана входа spawn или бинд — а он видит пароли всех.
 // --plain: без мониторов, раскладок и ключей новых niri (если полный конфиг не прошёл проверку).
 
@@ -76,7 +76,7 @@ pub fn outputs(text: &str) -> String {
 }
 
 /// ночной свет и на экране входа: если шелл его включил (nightOn), niri экрана входа запускает
-/// wlsunset с теми же аргументами, что у шелла (neri_px::night::args). Значения — чужие: числа
+/// wlsunset с теми же аргументами, что у шелла (xcyshell_px::night::args). Значения — чужие: числа
 /// зажаты в пределы там же, а в команду попадают только цифры, точки и минусы
 pub fn night(look: &Value) -> String {
     let on = look.get("nightOn").and_then(|v| v.as_bool()).unwrap_or(false);
@@ -86,7 +86,7 @@ pub fn night(look: &Value) -> String {
     let num = |k: &str| look.get(k).and_then(|v| v.as_f64()).filter(|x| x.is_finite());
     let place = num("nightLat").zip(num("nightLon"));
     let always = look.get("nightAlways").and_then(|v| v.as_bool()).unwrap_or(false);
-    let args = neri_px::night::args(int("nightTemp", 4000), always, place, int("nightOnH", 20), int("nightOffH", 7));
+    let args = xcyshell_px::night::args(int("nightTemp", 4000), always, place, int("nightOnH", 20), int("nightOffH", 7));
     let list: Vec<String> = std::iter::once(bin.to_string()).chain(args).map(|a| q(&a)).collect();
     format!("\nspawn-at-startup {}\n", list.join(" "))
 }
@@ -95,10 +95,10 @@ fn q(s: &str) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
-/// весь конфиг; me — путь к neri-greet
+/// весь конфиг; me — путь к xcy-login
 pub fn config(look: &Value, plain: bool, me: &str) -> String {
     let s = |k: &str| look.get(k).and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
-    let mut c = String::from("// neri-greet: niri of the login screen (written by `neri-greet kdl` at every start)\n\n");
+    let mut c = String::from("// xcy-login: niri of the login screen (written by `xcy-login kdl` at every start)\n\n");
     c += "hotkey-overlay {\n    skip-at-startup\n}\nprefer-no-csd\nscreenshot-path null\nanimations {\n    off\n}\n";
     if !plain {
         // ключи niri 25.x: без них старый niri конфиг не примет, тогда идёт --plain
@@ -106,8 +106,8 @@ pub fn config(look: &Value, plain: bool, me: &str) -> String {
         // чёрный: из него экран входа проявляется и в него уходит (между ним и сеансом — тоже чёрный)
         c += "layout {\n    background-color \"#000000\"\n}\n";
     }
-    if std::path::Path::new("/usr/share/icons/neri-cursor/cursors").is_dir() {
-        c += "cursor {\n    xcursor-theme \"neri-cursor\"\n    xcursor-size 24\n    hide-when-typing\n}\n";
+    if std::path::Path::new("/usr/share/icons/xcyshell-cursor/cursors").is_dir() {
+        c += "cursor {\n    xcursor-theme \"xcyshell-cursor\"\n    xcursor-size 24\n    hide-when-typing\n}\n";
     }
     c += "input {\n    keyboard {\n";
     let (lay, opt) = (s("kbLayout"), s("kbSwitch"));
@@ -128,10 +128,10 @@ pub fn config(look: &Value, plain: bool, me: &str) -> String {
     }
     // экран входа вышел (вошли, упал, выключают) — niri следом; код выхода — greet-session (в свою
     // папку XDG_RUNTIME_DIR, её создаёт greet-session; без неё — никуда, не в общий /tmp). niri
-    // отдаёт запущенным /dev/null: сообщения экрана входа — в журнал greet-session (NERI_GREET_LOG)
+    // отдаёт запущенным /dev/null: сообщения экрана входа — в журнал greet-session (XCY_LOGIN_LOG)
     c += &format!(
         "\nspawn-at-startup \"sh\" \"-c\" {} {}\n",
-        q("\"$0\" 2>>\"${NERI_GREET_LOG:-/dev/null}\"; rc=$?; [ -d \"$XDG_RUNTIME_DIR\" ] && echo $rc >\"$XDG_RUNTIME_DIR/neri-greet.rc\"; \"${NERI_GREET_NIRI:-niri}\" msg action quit --skip-confirmation"),
+        q("\"$0\" 2>>\"${XCY_LOGIN_LOG:-/dev/null}\"; rc=$?; [ -d \"$XDG_RUNTIME_DIR\" ] && echo $rc >\"$XDG_RUNTIME_DIR/xcy-login.rc\"; \"${XCY_LOGIN_NIRI:-niri}\" msg action quit --skip-confirmation"),
         q(me)
     );
     c
@@ -162,7 +162,7 @@ mod tests {
 
     #[test]
     fn outputs_whitelist() {
-        let t = "// neri\n\noutput \"DP-2\" {\n    mode \"1920x1080@180.000\"\n    scale 1\n    transform \"normal\"\n    position x=0 y=0\n    variable-refresh-rate on-demand=true\n}\n\noutput \"HDMI-A-1\" {\n    off\n}\nspawn-at-startup \"evil\"\noutput \"x\\\" { spawn\" {\n    mode \"1x1@60;rm\"\n}\n";
+        let t = "// xcyshell\n\noutput \"DP-2\" {\n    mode \"1920x1080@180.000\"\n    scale 1\n    transform \"normal\"\n    position x=0 y=0\n    variable-refresh-rate on-demand=true\n}\n\noutput \"HDMI-A-1\" {\n    off\n}\nspawn-at-startup \"evil\"\noutput \"x\\\" { spawn\" {\n    mode \"1x1@60;rm\"\n}\n";
         let o = super::outputs(t);
         assert!(o.contains("output \"DP-2\" {\n    mode \"1920x1080@180.000\"\n    scale 1\n    transform \"normal\"\n    position x=0 y=0\n}\n"));
         assert!(o.contains("output \"HDMI-A-1\" {\n    off\n}"));

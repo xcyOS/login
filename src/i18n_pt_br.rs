@@ -7,7 +7,7 @@ const PT_BR: &[(&str, &str)] = &[
     ("another user", "outro usuário"),
     ("checking…", "verificando…"),
     ("enter — log in", "enter — entrar"),
-    ("demo: the password is neri, esc to leave", "demo: a senha é neri, esc para sair"),
+    ("demo: the password is xcyshell, esc to leave", "demo: a senha é xcyshell, esc para sair"),
     ("sleep", "suspender"),
     ("reboot", "reiniciar"),
     ("power off", "desligar"),

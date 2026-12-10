@@ -38,10 +38,10 @@ use wayland_client::{
 use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1};
 use wayland_protocols::wp::fractional_scale::v1::client::{wp_fractional_scale_manager_v1 as frac_mgr, wp_fractional_scale_v1 as frac};
 use wayland_protocols::wp::viewporter::client::{wp_viewport, wp_viewporter};
-use neri_px::font::Fonts;
-use neri_px::gfx::Canvas;
-use neri_px::icons::Icons;
-use neri_px::ui::{Cur, Zone};
+use xcyshell_px::font::Fonts;
+use xcyshell_px::gfx::Canvas;
+use xcyshell_px::icons::Icons;
+use xcyshell_px::ui::{Cur, Zone};
 
 /// простой без ввода: недописанный пароль стирается, курсор поля перестаёт мигать (ни одной
 /// перерисовки до ввода), мониторы гаснут через data::Opts::off_min
@@ -114,7 +114,7 @@ pub struct App {
 
 pub fn run(g: G, fonts: Fonts, t0: Instant) -> i32 {
     let Ok(conn) = Connection::connect_to_env() else {
-        eprintln!("neri-greet: no Wayland display");
+        eprintln!("xcy-login: no Wayland display");
         return 1;
     };
     let Ok((globals, queue)) = registry_queue_init::<App>(&conn) else { return 1 };
@@ -137,7 +137,7 @@ pub fn run(g: G, fonts: Fonts, t0: Instant) -> i32 {
         crate::greetd::spawn(ask_rx, send);
     }
     let (Ok(compositor), Ok(shm), Ok(layer_shell)) = (CompositorState::bind(&globals, &qh), Shm::bind(&globals, &qh), LayerShell::bind(&globals, &qh)) else {
-        eprintln!("neri-greet: the compositor has no layer-shell");
+        eprintln!("xcy-login: the compositor has no layer-shell");
         return 1;
     };
     let mut app = App {
@@ -169,7 +169,7 @@ pub fn run(g: G, fonts: Fonts, t0: Instant) -> i32 {
         icons: Icons::new(""),
         g,
         ask,
-        minute: neri_px::time::local_now().min,
+        minute: xcyshell_px::time::local_now().min,
         last_input: Instant::now(),
         screens_off: false,
         t0,
@@ -189,7 +189,7 @@ pub fn run(g: G, fonts: Fonts, t0: Instant) -> i32 {
     if !app.g.demo {
         let _ = handle.insert_source(Timer::from_duration(Duration::from_secs(2)), |_, _, app: &mut App| {
             if app.surfs.is_empty() {
-                eprintln!("neri-greet: no monitor is on, turning one on");
+                eprintln!("xcy-login: no monitor is on, turning one on");
                 std::thread::spawn(crate::niri::any_output_on);
             }
             TimeoutAction::Drop
@@ -237,7 +237,7 @@ impl App {
         self.next_id += 1;
         let frac = self.frac_mgr.as_ref().map(|m| m.get_fractional_scale(&surface, &self.qh, id));
         let vp = self.viewporter.as_ref().map(|v| v.get_viewport(&surface, &self.qh, ()));
-        let layer = self.layer_shell.create_layer_surface(&self.qh, surface, Layer::Overlay, Some("neri-greet"), Some(&o));
+        let layer = self.layer_shell.create_layer_surface(&self.qh, surface, Layer::Overlay, Some("xcy-login"), Some(&o));
         layer.set_anchor(Anchor::TOP | Anchor::BOTTOM | Anchor::LEFT | Anchor::RIGHT);
         layer.set_exclusive_zone(-1);
         layer.set_keyboard_interactivity(KeyboardInteractivity::Exclusive);
@@ -255,7 +255,7 @@ impl App {
                 self.dirty_main();
             }
         }
-        let m = neri_px::time::local_now().min;
+        let m = xcyshell_px::time::local_now().min;
         if m != self.minute {
             self.minute = m;
             if !self.screens_off {
@@ -330,7 +330,7 @@ impl App {
         if w <= 0 || h <= 0 {
             return;
         }
-        let (pw, ph) = if s.vp.is_none() || s.scale == 1.0 { (w, h) } else { neri_px::gfx::phys(w, h, s.scale) };
+        let (pw, ph) = if s.vp.is_none() || s.scale == 1.0 { (w, h) } else { xcyshell_px::gfx::phys(w, h, s.scale) };
         let up = (pw, ph) != (w, h);
         let need = (pw * ph * 4) as usize;
         if s.pool.as_ref().map(|p| p.len() < need).unwrap_or(true) {
@@ -356,7 +356,7 @@ impl App {
             s.anim = ui.anim;
         }
         if up {
-            neri_px::gfx::upscale(&scratch, w, h, unsafe { std::slice::from_raw_parts_mut(out_ptr, out_len) }, pw, ph);
+            xcyshell_px::gfx::upscale(&scratch, w, h, unsafe { std::slice::from_raw_parts_mut(out_ptr, out_len) }, pw, ph);
         }
         self.scratch = scratch;
         let surf = s.layer.wl_surface().clone();
@@ -374,7 +374,7 @@ impl App {
             // первый кадр: greet-session больше не считает этот запуск несостоявшимся
             let ms = self.ms();
             self.up = Some(ms);
-            eprintln!("neri-greet: first frame in {ms} ms ({w}x{h}, {} monitor(s))", self.surfs.len());
+            eprintln!("xcy-login: first frame in {ms} ms ({w}x{h}, {} monitor(s))", self.surfs.len());
             if !self.g.demo {
                 crate::data::status("up", ms);
             }
@@ -416,7 +416,7 @@ impl App {
                 self.dirty_all();
             }
             Ev::Lost(why) => {
-                eprintln!("neri-greet: greetd: {why}");
+                eprintln!("xcy-login: greetd: {why}");
                 g.status = crate::i18n::tr("нет связи с greetd").to_string();
                 g.phase = back;
                 // без greetd войти нельзя: выйти через 3 с, greet-session решит, что дальше
@@ -447,7 +447,7 @@ impl App {
             Phase::Pass | Phase::Name => {
                 if g.phase == Phase::Name {
                     let name = text.trim().to_string();
-                    neri_px::ui::wipe(&mut text);
+                    xcyshell_px::ui::wipe(&mut text);
                     if name.is_empty() || name.len() > 64 || !name.chars().all(|c| c.is_alphanumeric() || "._-@".contains(c)) {
                         return;
                     }
@@ -460,7 +460,7 @@ impl App {
                     None => (vec!["niri-session".to_string()], vec!["XDG_SESSION_TYPE=wayland".to_string()]),
                 };
                 // niri-session через обёртку, если она стоит: Ctrl+C с терминала входа не кончает сеанс, HUP/TERM останавливают niri
-                let cmd = crate::data::wrap_session(cmd, std::path::Path::new("/usr/local/lib/neri/neri-session"));
+                let cmd = crate::data::wrap_session(cmd, std::path::Path::new("/usr/local/lib/xcyshell/xcy-login-session"));
                 let pass = if g.phase == Phase::Pass {
                     g.typed.clear();
                     Some(text)
@@ -475,7 +475,7 @@ impl App {
                 g.phase = Phase::Busy;
                 let _ = self.ask.send(Ask::Answer(Some(text)));
             }
-            _ => neri_px::ui::wipe(&mut text),
+            _ => xcyshell_px::ui::wipe(&mut text),
         }
     }
 
@@ -552,7 +552,7 @@ impl App {
             }
             Keysym::Up if matches!(g.phase, Phase::Pass | Phase::Name) && g.can_pick() => return self.act(Act::UserPrev, false),
             Keysym::Down if matches!(g.phase, Phase::Pass | Phase::Name) && g.can_pick() => return self.act(Act::UserNext, false),
-            // правка поля — общая для всех программ Neri (neri_px::ui::Field::key): слова, отмена, Ctrl+A по положению клавиши (и в
+            // правка поля — общая для всех программ xcyshell (xcyshell_px::ui::Field::key): слова, отмена, Ctrl+A по положению клавиши (и в
             // русской раскладке); пароль помечен секретным: его нельзя ни копировать, ни вырезать. Ctrl+U стирает всё
             _ if self.mods.logo => {}
             _ if ctrl && e.raw_code == 22 => g.field.wipe(),
@@ -560,8 +560,8 @@ impl App {
                 let typing = e.utf8.as_deref().is_some_and(|t| !t.is_empty());
                 if !(typing && g.field.text.len() >= 512) {
                     g.field.secret = !matches!(g.phase, Phase::Name);
-                    let key = neri_px::ui::KeyIn { sym: e.keysym.raw(), code: e.raw_code, text: e.utf8.as_deref(), ctrl, shift: self.mods.shift, alt: self.mods.alt };
-                    if g.field.key(&key) == neri_px::ui::Edited::Changed && g.fails > 0 {
+                    let key = xcyshell_px::ui::KeyIn { sym: e.keysym.raw(), code: e.raw_code, text: e.utf8.as_deref(), ctrl, shift: self.mods.shift, alt: self.mods.alt };
+                    if g.field.key(&key) == xcyshell_px::ui::Edited::Changed && g.fails > 0 {
                         g.status.clear();
                     }
                 }

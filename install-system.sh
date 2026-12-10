@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Install (or update) the neri login screen: greetd starts neri-greet inside niri, from the next
-# boot. Run from the repo as yourself; it builds neri-greet and asks for sudo once.
+# Install (or update) the xcyshell login screen: greetd starts xcy-login inside niri, from the next
+# boot. Run from the repo as yourself; it builds xcy-login and asks for sudo once.
 #   install-system.sh [--no-enable] [--yes]   --no-enable: install, leave the login manager alone; --yes: do not ask
 # The installer runs the root half itself (as root):
 #   install-system.sh --system USER [--bin FILE] [--cursor DIR] [--no-enable] [--bin-only]
@@ -9,8 +9,8 @@
 # logind/elogind the greeter user joins seatd's group, so niri gets a seat.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LOOK=/var/lib/neri-greet/look STATE=/var/lib/neri-greet/state LOGD=/var/lib/neri-greet/log
-REPLACED=/var/lib/neri-greet/replaced
+LOOK=/var/lib/xcy-login/look STATE=/var/lib/xcy-login/state LOGD=/var/lib/xcy-login/log
+REPLACED=/var/lib/xcy-login/replaced
 CONF=/etc/greetd/config.toml
 DMS=(sddm gdm lightdm lxdm ly emptty cosmic-greeter plasmalogin display-manager xdm slim)
 
@@ -60,10 +60,10 @@ seat_setup() {
 # runit (Void): runsvdir starts or stops a service as soon as its link comes or goes, so a login
 # manager switched now would end the running session or jump to its own VT. The switch waits for
 # the next boot: a stage-1 script (core-services) does it once and removes itself
-RUNIT_HOOK=/etc/runit/core-services/90-neri-greetd.sh
+RUNIT_HOOK=/etc/runit/core-services/90-xcyshell-greetd.sh
 runit_switch() {
   if [[ -d /etc/runit/core-services ]]; then
-    { echo "# neri: switches the login manager at this boot (install-system.sh), then removes itself"
+    { echo "# xcyshell: switches the login manager at this boot (install-system.sh), then removes itself"
       printf '%s\n' "$@"
       echo "rm -f $RUNIT_HOOK"; } >"$RUNIT_HOOK.new" && mv -f "$RUNIT_HOOK.new" "$RUNIT_HOOK"
     echo "runit: the login manager switches at the next boot (this session is untouched)"
@@ -150,8 +150,8 @@ system() {
   ((EUID == 0)) || { echo "install-system.sh --system runs as root" >&2; exit 1; }
   [[ $user =~ ^[a-z_][a-z0-9_.-]*\$?$ ]] && getent passwd "$user" >/dev/null || { echo "no such user: $user" >&2; exit 1; }
   if [[ -n $bin ]]; then
-    install -Dm755 "$bin" /usr/local/bin/.neri-greet.new && mv -f /usr/local/bin/.neri-greet.new /usr/local/bin/neri-greet
-    relabel /usr/local/bin/neri-greet
+    install -Dm755 "$bin" /usr/local/bin/.xcy-login.new && mv -f /usr/local/bin/.xcy-login.new /usr/local/bin/xcy-login
+    relabel /usr/local/bin/xcy-login
   fi
   ((only)) && return 0
   command -v greetd >/dev/null || { echo "greetd is not installed" >&2; exit 1; }
@@ -159,8 +159,8 @@ system() {
   local g gg
   g="$(greeter_user)" || { echo "greetd has no greeter user" >&2; exit 1; }
   gg="$(id -gn "$g")"
-  # what neri-greet reads: the look (yours, the shell writes it), its memory and log (the greeter's own)
-  install -d -m755 /var/lib/neri-greet
+  # what xcy-login reads: the look (yours, the shell writes it), its memory and log (the greeter's own)
+  install -d -m755 /var/lib/xcy-login
   install -d -m755 -o "$user" -g "$(id -gn "$user")" "$LOOK"
   install -d -m700 -o "$g" -g "$gg" "$STATE"
   install -d -m755 -o "$g" -g "$gg" "$LOGD"
@@ -168,40 +168,39 @@ system() {
   # file is made in root's folder and renamed in, so root never writes through a link put there
   if [[ ! -e $STATE/last && ! -L $STATE/last ]]; then
     local tmp
-    tmp="$(mktemp /var/lib/neri-greet/.last.XXXXXX)"
+    tmp="$(mktemp /var/lib/xcy-login/.last.XXXXXX)"
     printf '%s\nniri\n' "$user" >"$tmp" && chown "$g:$gg" "$tmp" && chmod 600 "$tmp" && mv -fT "$tmp" "$STATE/last" || rm -f -- "$tmp"
   fi
-  install -Dm755 "$ROOT/greet-session" /usr/local/lib/neri/greet-session
-  install -Dm755 "$ROOT/neri-session" /usr/local/lib/neri/neri-session
-  install -Dm644 -t /usr/local/share/neri-greet/fonts "$ROOT/fonts/Tiny5.ttf" "$ROOT/fonts/DotGothic16-Regular.ttf" "$ROOT/fonts/OFL-tiny5.txt" "$ROOT/fonts/OFL-dotgothic16.txt"
+  install -Dm755 "$ROOT/greet-session" /usr/local/lib/xcyshell/greet-session
+  install -Dm644 -t /usr/local/share/xcy-login/fonts "$ROOT/fonts/Tiny5.ttf" "$ROOT/fonts/DotGothic16-Regular.ttf" "$ROOT/fonts/OFL-tiny5.txt" "$ROOT/fonts/OFL-dotgothic16.txt"
   # the pixel cursor: niri of the login screen reads /usr/share/icons only
   if [[ -n $cursor && -d $cursor ]]; then
-    rm -rf -- /usr/share/icons/neri-cursor
-    cp -r "$cursor" /usr/share/icons/neri-cursor
-    chmod -R a+rX /usr/share/icons/neri-cursor
+    rm -rf -- /usr/share/icons/xcyshell-cursor
+    cp -r "$cursor" /usr/share/icons/xcyshell-cursor
+    chmod -R a+rX /usr/share/icons/xcyshell-cursor
   fi
   seat_setup "$g"
   # greetd's own config is kept once (./install.sh --uninstall puts it back); its terminal stays
   mkdir -p /etc/greetd
   # before the rename the login screen was called yami: its backup of the system's own config moves to the new name,
   # and a config that says «# yami:» is ours, not the system's
-  # the saved original of the person's login setup keeps its meaning through the renames (yami → nemo → neri)
-  [[ -e $CONF.yami-orig && ! -e $CONF.neri-orig ]] && mv -f "$CONF.yami-orig" "$CONF.neri-orig"
-  [[ -e $CONF.nemo-orig && ! -e $CONF.neri-orig ]] && mv -f "$CONF.nemo-orig" "$CONF.neri-orig"
-  if [[ -f $CONF ]] && ! head -n1 "$CONF" | grep -q '^# \(neri\|nemo\|yami\):' && [[ ! -e $CONF.neri-orig ]]; then
-    cp -p "$CONF" "$CONF.neri-orig"
+  # the saved original of the person's login setup keeps its meaning through the renames (yami → nemo → xcyshell)
+  [[ -e $CONF.yami-orig && ! -e $CONF.xcyshell-orig ]] && mv -f "$CONF.yami-orig" "$CONF.xcyshell-orig"
+  [[ -e $CONF.nemo-orig && ! -e $CONF.xcyshell-orig ]] && mv -f "$CONF.nemo-orig" "$CONF.xcyshell-orig"
+  if [[ -f $CONF ]] && ! head -n1 "$CONF" | grep -q '^# \(xcyshell\|nemo\|yami\):' && [[ ! -e $CONF.xcyshell-orig ]]; then
+    cp -p "$CONF" "$CONF.xcyshell-orig"
   fi
   local vt
-  vt="$(awk '/^[[:space:]]*\[/ { s = $0 } s ~ /terminal/ && /^[[:space:]]*vt[[:space:]]*=/ { sub(/^[^=]*=[[:space:]]*/, ""); print; exit }' "$CONF.neri-orig" 2>/dev/null)"
+  vt="$(awk '/^[[:space:]]*\[/ { s = $0 } s ~ /terminal/ && /^[[:space:]]*vt[[:space:]]*=/ { sub(/^[^=]*=[[:space:]]*/, ""); print; exit }' "$CONF.xcyshell-orig" 2>/dev/null)"
   [[ $vt =~ ^([0-9]+|\"[a-z]+\")$ ]] || vt=1
   # without systemd nothing stops the getty on tty1 for greetd: the login screen takes VT 7
   [[ $INIT != systemd && $vt == 1 ]] && vt=7
-  printf '%s\n' "# neri: the login screen (install-system.sh; ./install.sh --uninstall puts the old file back)" \
-    "[terminal]" "vt = $vt" "" "[default_session]" "command = \"/usr/local/lib/neri/greet-session\"" "user = \"$g\"" >"$CONF.new"
+  printf '%s\n' "# xcyshell: the login screen (install-system.sh; ./install.sh --uninstall puts the old file back)" \
+    "[terminal]" "vt = $vt" "" "[default_session]" "command = \"/usr/local/lib/xcyshell/greet-session\"" "user = \"$g\"" >"$CONF.new"
   mv -f "$CONF.new" "$CONF"
-  # the SDDM theme neri had before its own login screen
-  rm -rf -- /usr/share/sddm/themes/neri /etc/sddm.conf.d/zz-neri.conf /etc/sddm.conf.d/10-neri.conf
-  relabel /var/lib/neri-greet /usr/local/lib/neri /usr/local/share/neri-greet /usr/share/icons/neri-cursor /etc/greetd
+  # the SDDM theme xcyshell had before its own login screen
+  rm -rf -- /usr/share/sddm/themes/xcyshell /etc/sddm.conf.d/zz-xcyshell.conf /etc/sddm.conf.d/10-xcyshell.conf
+  relabel /var/lib/xcy-login /usr/local/lib/xcyshell /usr/local/share/xcy-login /usr/share/icons/xcyshell-cursor /etc/greetd
   ((enable)) && enable_greetd
   return 0
 }
@@ -222,9 +221,9 @@ for a; do case "$a" in --no-enable) ENABLE=(--no-enable) ;; -y | --yes) YES=1 ;;
 # человек у терминала решает сам; установщик и шелл спросили до запуска и передают --yes
 if ((!YES)) && [[ -t 0 && -t 1 ]]; then
   case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
-    ru*) q="Поставить экран входа neri-greet? Он заменит текущий менеджер входа со следующей загрузки, нужен sudo." ;;
-    pt*) q="Instalar a tela de login neri-greet? Ela substitui o gerenciador de login atual a partir da próxima inicialização; precisa de sudo." ;;
-    *) q="Install the neri-greet login screen? It replaces the current login manager from the next boot and needs sudo." ;;
+    ru*) q="Поставить экран входа xcy-login? Он заменит текущий менеджер входа со следующей загрузки, нужен sudo." ;;
+    pt*) q="Instalar a tela de login xcy-login? Ela substitui o gerenciador de login atual a partir da próxima inicialização; precisa de sudo." ;;
+    *) q="Install the xcy-login login screen? It replaces the current login manager from the next boot and needs sudo." ;;
   esac
   read -r -p "$q [y/N] " a || a=n
   [[ $a =~ ^[yYдДsS] ]] || { echo "cancelled"; exit 1; }
@@ -243,29 +242,29 @@ fi
 # the updater's clone builds into the cache (install.sh did it a moment ago): the same target, so
 # nothing is built twice; a checkout of your own builds into its shell/target
 TARGET="${CARGO_TARGET_DIR:-}"
-[[ -z $TARGET && $ROOT == "${XDG_DATA_HOME:-$HOME/.local/share}/neri/src" ]] && TARGET="${XDG_CACHE_HOME:-$HOME/.cache}/neri/target"
+[[ -z $TARGET && $ROOT == "${XDG_DATA_HOME:-$HOME/.local/share}/xcyshell/src" ]] && TARGET="${XDG_CACHE_HOME:-$HOME/.cache}/xcyshell/target"
 TARGET="${TARGET:-$ROOT/target}"
 # готовый бинарь лежит рядом (установка из архива выпуска): собирать нечего
-GREET="$ROOT/neri-greet"
+GREET="$ROOT/xcy-login"
 if [[ ! -x $GREET ]]; then
   (cd "$ROOT" && cargo build --release --locked --target-dir "$TARGET")
-  GREET="$TARGET/release/neri-greet"
+  GREET="$TARGET/release/xcy-login"
 fi
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
-# курсор экрана входа: его рисует шелл neri; без шелла — системный
-if command -v neri-shell >/dev/null; then neri-shell recolor --cursor-to "$TMP/neri-cursor" || true; fi
+# курсор экрана входа: его рисует шелл xcyshell; без шелла — системный
+if command -v xcyshelld >/dev/null; then xcyshelld recolor --cursor-to "$TMP/xcyshell-cursor" || true; fi
 # the login manager greetd replaces (systemd): ./install.sh --uninstall enables it again; on OpenRC
-# and runit the root half writes them down itself (/var/lib/neri-greet/replaced)
-STATE_D="${XDG_STATE_HOME:-$HOME/.local/state}/neri"
+# and runit the root half writes them down itself (/var/lib/xcy-login/replaced)
+STATE_D="${XDG_STATE_HOME:-$HOME/.local/state}/xcyshell"
 prev="$(basename "$(readlink /etc/systemd/system/display-manager.service 2>/dev/null)" .service)"
 if [[ -n $prev && $prev != greetd && ! -s $STATE_D/login-dm ]]; then
   mkdir -p "$STATE_D" && printf '%s\n' "$prev" >"$STATE_D/login-dm"
 fi
-$SU "$ROOT/install-system.sh" --system "$(id -un)" --bin "$GREET" --cursor "$TMP/neri-cursor" "${ENABLE[@]}"
+$SU "$ROOT/install-system.sh" --system "$(id -un)" --bin "$GREET" --cursor "$TMP/xcyshell-cursor" "${ENABLE[@]}"
 # the look of the shell, now (it keeps it current itself)
-neri-shell login sync >/dev/null 2>&1 || true
-echo "login screen: neri-greet in greetd ($(/usr/local/bin/neri-greet --version))"
+xcyshelld login sync >/dev/null 2>&1 || true
+echo "login screen: xcy-login in greetd ($(/usr/local/bin/xcy-login --version))"
 # SDDM (the login screen before 2.6, often installed by this installer) is off now, not removed: it
-# may be KDE's. Once the new login screen has let you in, `neri doctor` prints the command to remove it
-command -v sddm >/dev/null && echo "SDDM is turned off, not removed; after the first login here, neri doctor tells how to remove it if nothing else uses it"
+# may be KDE's. Once the new login screen has let you in, `xcyshell doctor` prints the command to remove it
+command -v sddm >/dev/null && echo "SDDM is turned off, not removed; after the first login here, xcyshell doctor tells how to remove it if nothing else uses it"

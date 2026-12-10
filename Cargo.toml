@@ -1,5 +1,5 @@
 [package]
-name = "neri-greet"
+name = "xcy-login"
 version = "3.4.3"
 edition = "2021"
 description = "Login screen: a greetd greeter inside niri"
@@ -7,12 +7,12 @@ license = "MIT"
 publish = false
 
 [[bin]]
-name = "neri-greet"
+name = "xcy-login"
 path = "src/main.rs"
 
 [dependencies]
-# the drawing library: Neri's fork of neri (12-hour clock, the Neri fish, shared night-light arguments)
-neri-px = { git = "https://github.com/HamzaAkramv15/neri", tag = "px-v3.3.1" }
+# the drawing library: xcyshell-px from xcyshell (12-hour clock, the fish, shared night-light arguments)
+xcyshell-px = { git = "https://github.com/xcycx/xcyshell", rev = "ab3d5a291c5915a0f040ae695a8b38ee006e61f1" }
 smithay-client-toolkit = "0.20"
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }

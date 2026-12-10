@@ -1,0 +1,15 @@
+xcyOS-login
+Copyright (c) 2026 xCy and the xcyOS contributors
+
+A fork, with its git history, of the MIT-licensed neri-greet
+  Copyright (c) 2026 Hamza Akram and the neri contributors
+  https://github.com/HamzaAkramv15/neri-greet
+which is a fork of yami-greet
+  Copyright (c) 2026 Trendorin and the yami contributors
+  https://github.com/Trendorin/yami-greet
+
+Fonts in fonts/ (Tiny5, DotGothic16) are under the SIL Open Font License 1.1.
+
+Changes in this fork: renamed to xcy-login, renderer taken from xcyshell (xcyshell-px), state in
+/var/lib/xcy-login, the login cursor named xcyshell-cursor, the process refuses to run when it
+cannot harden itself, the systemd-only niri session wrapper and upstream CI removed.
