@@ -5,8 +5,6 @@ that draws itself with the xcyshell pixel face: a big clock, your wallpaper unde
 to pick from, sessions, keyboard layouts and power buttons. The password goes to greetd only and is
 wiped from memory right after. It works with any session in `wayland-sessions`.
 
-![xcy-login](assets/pixel.png)
-
 ## What it does
 
 - Starts in tens of milliseconds, a dissolve to black when you log in, no text flashing on the tty.
