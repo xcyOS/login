@@ -1,4 +1,4 @@
-# xcyOS-login
+# xcyOS login
 
 `xcy-login`, the login screen of xcyOS: a [greetd](https://sr.ht/~kennylevinsen/greetd/) greeter
 that draws itself with the xcyshell pixel face: a big clock, your wallpaper under a veil, the users
@@ -39,8 +39,8 @@ cargo build --release
 cargo test --release
 ```
 
-The renderer is `xcyshell-px` from [xcyshell](https://github.com/xcycx/xcyshell) at a pinned
-commit. The other xcyOS apps live in [xcyOS-apps](https://github.com/xcycx/xcyOS-apps).
+The renderer is `xcyshell-px` from [xcyshell](https://github.com/xcyOS/xcyshell) at a pinned
+commit. The other xcyOS apps live in [xcyOS apps](https://github.com/xcyOS/apps).
 
 ## Credits
 

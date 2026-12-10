@@ -878,7 +878,7 @@ dependencies = [
 [[package]]
 name = "xcyshell-px"
 version = "3.3.1"
-source = "git+https://github.com/xcycx/xcyshell?rev=ab3d5a291c5915a0f040ae695a8b38ee006e61f1#ab3d5a291c5915a0f040ae695a8b38ee006e61f1"
+source = "git+https://github.com/xcyOS/xcyshell?rev=ab3d5a291c5915a0f040ae695a8b38ee006e61f1#ab3d5a291c5915a0f040ae695a8b38ee006e61f1"
 dependencies = [
  "ab_glyph",
  "image",
