@@ -190,7 +190,7 @@ pub fn run(g: G, fonts: Fonts, t0: Instant) -> i32 {
         let _ = handle.insert_source(Timer::from_duration(Duration::from_secs(2)), |_, _, app: &mut App| {
             if app.surfs.is_empty() {
                 eprintln!("xcy-login: no monitor is on, turning one on");
-                std::thread::spawn(crate::niri::any_output_on);
+                std::thread::spawn(crate::host::any_output_on);
             }
             TimeoutAction::Drop
         });
@@ -269,7 +269,7 @@ impl App {
         let off = self.g.opts.off_min;
         if off > 0 && idle > Duration::from_secs(off as u64 * 60) && !self.screens_off && !self.g.demo {
             self.screens_off = true;
-            std::thread::spawn(crate::niri::monitors_off);
+            std::thread::spawn(crate::host::monitors_off);
         }
         if self.g.demo && idle > DEMO_MAX {
             self.quit = true;
@@ -313,7 +313,7 @@ impl App {
         self.code = 0;
         let _ = self.conn.flush();
         if !self.g.demo {
-            crate::niri::quit();
+            crate::host::quit();
         }
         self.quit = true;
     }
@@ -457,7 +457,7 @@ impl App {
                 }
                 let (cmd, env) = match g.sessions.get(g.session) {
                     Some(s) => (s.cmd.clone(), s.env()),
-                    None => (vec!["niri-session".to_string()], vec!["XDG_SESSION_TYPE=wayland".to_string()]),
+                    None => (vec!["xcywm-session".to_string()], vec!["XDG_SESSION_TYPE=wayland".to_string()]),
                 };
                 // niri-session через обёртку, если она стоит: Ctrl+C с терминала входа не кончает сеанс, HUP/TERM останавливают niri
                 let cmd = crate::data::wrap_session(cmd, std::path::Path::new("/usr/local/lib/xcyshell/xcy-login-session"));
@@ -499,7 +499,7 @@ impl App {
                 g.session = if back { (g.session + n - 1) % n } else { (g.session + 1) % n };
             }
             Act::Layout => {
-                std::thread::spawn(crate::niri::next_layout);
+                std::thread::spawn(crate::host::next_layout);
             }
             Act::Sleep | Act::Reboot | Act::PowerOff if g.power && g.opts.power => {
                 let (cmd, msg) = match a {

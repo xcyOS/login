@@ -1,10 +1,11 @@
-// xcy-login — экран входа xcyshell: приветствие greetd, которое рисует себя в niri тем же пиксельным
+// xcy-login — экран входа xcyOS: приветствие greetd, которое рисует себя в xcywm (или niri) тем же пиксельным
 // лицом, что экран блокировки шелла. Вид (палитра, обои, язык, мониторы, раскладки) выкладывает
 // шелл в /var/lib/xcy-login/look; пароль уходит только в greetd.
 //
-//   xcy-login                  экран входа (его запускает niri из greet-session)
+//   xcy-login                  экран входа (его запускает xcywm или niri из greet-session)
 //   xcy-login --demo           то же без greetd, пароль «xcyshell», Esc — выйти (в окне niri или
 //                               поверх своего сеанса: кнопка «показать» в настройках шелла)
+//   xcy-login xcywm [--plain]  конфиг xcywm экрана входа в stdout
 //   xcy-login kdl [--plain]    конфиг niri экрана входа в stdout
 //   xcy-login shot [-o DIR] [--lang en] [--size WxH]   снимки состояний в PNG без Wayland
 
@@ -13,8 +14,9 @@ mod data;
 mod draw;
 mod greetd;
 mod i18n;
+mod host;
 mod kdl;
-mod niri;
+mod wmcfg;
 
 use draw::{Phase, G};
 use std::path::PathBuf;
@@ -30,7 +32,12 @@ fn main() {
             0
         }
         Some("-h") | Some("--help") => {
-            println!("xcy-login [--demo] | kdl [--plain] | shot [-o DIR] [--lang en|ru|pt-BR] [--size WxH]");
+            println!("xcy-login [--demo] | xcywm [--plain] | kdl [--plain] | shot [-o DIR] [--lang en|ru|pt-BR] [--size WxH]");
+            0
+        }
+        Some("xcywm") => {
+            let me = xcyshell_px::paths::self_exe().to_string_lossy().to_string();
+            print!("{}", wmcfg::config(&data::look_json(), args.iter().any(|a| a == "--plain"), &me));
             0
         }
         Some("kdl") => {
@@ -65,7 +72,7 @@ fn state(v: &serde_json::Value, demo: bool) -> G {
     let sessions = data::sessions();
     let (lu, ls) = data::last();
     let user = users.iter().position(|u| u.name == lu).unwrap_or(0);
-    let session = sessions.iter().position(|s| s.id == ls).or_else(|| sessions.iter().position(|s| s.id.contains("niri"))).unwrap_or(0);
+    let session = sessions.iter().position(|s| s.id == ls).or_else(|| sessions.iter().position(|s| s.id.contains("xcywm"))).or_else(|| sessions.iter().position(|s| s.id.contains("niri"))).unwrap_or(0);
     let layouts: Vec<String> = v.get("kbLayout").and_then(|x| x.as_str()).unwrap_or("").split(',').map(|s| s.split('(').next().unwrap_or("").trim().to_string()).filter(|s| !s.is_empty()).collect();
     // поле с запасом: пароль не переезжает в памяти, пока его набирают (старые копии не остаются)
     let mut field = xcyshell_px::ui::Field::default();
@@ -134,8 +141,8 @@ fn greet(demo: bool) -> i32 {
     let v = data::look_json();
     let mut g = state(&v, demo);
     if g.layouts.is_empty() {
-        // вид не выложен: раскладки — у niri («English (US)» → «en»)
-        if let Some((names, cur)) = niri::layouts() {
+        // вид не выложен: раскладки — у композитора («English (US)» → «en», у xcywm сразу код)
+        if let Some((names, cur)) = host::layouts() {
             g.layouts = names.iter().map(|n| n.chars().take(2).collect::<String>().to_lowercase()).collect();
             g.layout = cur;
         }

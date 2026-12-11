@@ -1,9 +1,10 @@
 #!/bin/sh
-# xcyshell login screen: greetd starts this as its greeter user (/etc/greetd/config.toml). niri draws,
+# xcyOS login screen: greetd starts this as its greeter user (/etc/greetd/config.toml). xcywm draws
+# (niri when xcywm is not installed, or XCY_LOGIN_WM=niri),
 # xcy-login asks for the password and hands it to greetd. xcy-login tells how the start went in
 # $XDG_RUNTIME_DIR/xcy-login.status before it leaves: «up» (first frame shown), «session» (greetd
 # took the session). A start that never showed a frame is tried again (a GPU driver still loading);
-# two such starts in a row, or a missing niri / xcy-login, and greetd's text greeter takes this one
+# two such starts in a row, or a missing compositor / xcy-login, and greetd's text greeter takes this one
 # login, so the machine always lets you in; the next start tries the pixel one again.
 # Log: /var/lib/xcy-login/log/greet.log (the last result in .../last), one line per start in the
 # system log (journalctl -t xcy-login, or syslog). Nothing is written to the terminal: text there
@@ -16,14 +17,14 @@ ST=/var/lib/xcy-login/state
 LG=/var/lib/xcy-login/log
 LOG=$LG/greet.log
 
-# 3, 4, 5: the terminal, kept for the text login and for niri; everything else goes to the log
+# 3, 4, 5: the terminal, kept for the text login and for the compositor; everything else goes to the log
 exec 3>&1 4>&2 5<&0
 if [ -d "$LG" ] && [ -w "$LG" ] && [ ! -L "$LOG" ]; then
     # one file for many starts, the older half moves aside past 256 KB
     [ -f "$LOG" ] && [ "$(wc -c <"$LOG")" -gt 262144 ] && mv -f "$LOG" "$LOG.1"
     exec >>"$LOG" 2>&1
     chmod 644 "$LOG" 2>/dev/null
-    # niri gives what it starts /dev/null: xcy-login writes here itself (kdl.rs)
+    # the compositor may give what it starts /dev/null: xcy-login writes here itself (wmcfg.rs, kdl.rs)
     export XCY_LOGIN_LOG="$LOG"
 else
     exec >/dev/null 2>&1
@@ -47,7 +48,9 @@ text() {
     exec 1>&3 2>&4 0<&5 3>&- 4>&- 5<&-
     if command -v agreety >/dev/null 2>&1; then
         printf '\n  xcyshell: %s, the text login this time (%s)\n\n' "$1" "$LOG"
-        if command -v niri-session >/dev/null 2>&1; then exec agreety --cmd niri-session; fi
+        for c in xcywm-session niri-session; do
+            command -v "$c" >/dev/null 2>&1 && exec agreety --cmd "$c"
+        done
         exec agreety --cmd /bin/sh
     fi
     # no text greeter either: greetd starts us again; a pause keeps its restarts from running out
@@ -75,23 +78,42 @@ export XDG_RUNTIME_DIR="$run"
 cfg="$run/xcy-login.kdl"
 status="$run/xcy-login.status"
 
-NIRI=$(command -v niri 2>/dev/null)
-for n in /usr/bin/niri /usr/local/bin/niri; do
-    [ -n "$NIRI" ] && break
-    [ -x "$n" ] && NIRI=$n
-done
-export XCY_LOGIN_NIRI="$NIRI"
+# the compositor: xcywm (the xcyOS desktop), else niri; XCY_LOGIN_WM=niri|xcywm picks one
+find_bin() {
+    b=$(command -v "$1" 2>/dev/null)
+    for n in /usr/bin/$1 /usr/local/bin/$1; do
+        [ -n "$b" ] && break
+        [ -x "$n" ] && b=$n
+    done
+    echo "$b"
+}
+WM=${XCY_LOGIN_WM:-}
+XCYWM=$(find_bin xcywm) NIRI=$(find_bin niri)
+case $WM in
+    xcywm | niri) ;;
+    *) if [ -n "$XCYWM" ]; then WM=xcywm; else WM=niri; fi ;;
+esac
+if [ "$WM" = xcywm ]; then BIN=$XCYWM; else BIN=$NIRI; fi
+export XCY_LOGIN_WM="$WM" XCY_LOGIN_XCYWM="$XCYWM" XCY_LOGIN_NIRI="$NIRI"
 
 fails=$(cat "$ST/fails" 2>/dev/null)
 case $fails in '' | *[!0-9]*) fails=0 ;; esac
 [ "$fails" -ge 2 ] && text "it did not come up $fails times in a row"
-[ -n "$NIRI" ] || text "no niri"
+[ -n "$BIN" ] || text "no $WM"
 [ -x "$G" ] || text "no $G"
-# the config is made at every start from the look the shell published (xcy-login kdl checks it);
-# a niri that rejects it gets the plain one
-if ! { "$G" kdl >"$cfg" && "$NIRI" validate -c "$cfg" >/dev/null 2>&1; }; then
-    say "niri rejects the full config, the plain one"
-    { "$G" kdl --plain >"$cfg" && "$NIRI" validate -c "$cfg"; } || text "niri accepts no config"
+# the config is made at every start from the look the shell published (xcy-login checks every
+# value); a compositor that rejects it gets the plain one
+if [ "$WM" = xcywm ]; then
+    cfg="$run/xcy-login.toml"
+    check() { "$BIN" --config "$cfg" --check-config >/dev/null 2>&1; }
+    gen() { "$G" xcywm "$@" >"$cfg"; }
+else
+    check() { "$BIN" validate -c "$cfg" >/dev/null 2>&1; }
+    gen() { "$G" kdl "$@" >"$cfg"; }
+fi
+if ! { gen && check; }; then
+    say "$WM rejects the full config, the plain one"
+    { gen --plain && check; } || text "$WM accepts no config"
 fi
 
 # a GPU driver that loads late (no drm-module-load target here): up to 10 s for a DRM card
@@ -101,20 +123,24 @@ while ! ls /dev/dri/card* >/dev/null 2>&1 && [ $i -lt 10 ]; do
     i=$((i + 1))
 done
 
-# power off, reboot, greetd stopping: not a failure, niri goes with us
+# power off, reboot, greetd stopping: not a failure, the compositor goes with us
 stop=0 np=""
 trap 'stop=1; [ -n "$np" ] && kill "$np" 2>/dev/null' TERM INT HUP
 
 try=1
 while :; do
     rm -f "$status" "$run/xcy-login.rc"
-    say "try $try: $("$NIRI" --version 2>/dev/null | head -n1), $("$G" --version 2>/dev/null)"
+    say "try $try: $("$BIN" --version 2>/dev/null | head -n1), $("$G" --version 2>/dev/null)"
     t0=$(uptime_s)
-    NO_COLOR=1 RUST_LOG=${RUST_LOG:-niri=info,smithay=warn,warn} "$NIRI" -c "$cfg" <&5 3>&- 4>&- 5<&- &
+    if [ "$WM" = xcywm ]; then
+        NO_COLOR=1 RUST_LOG=${RUST_LOG:-xcywm=info,smithay=warn,warn} "$BIN" --config "$cfg" <&5 3>&- 4>&- 5<&- &
+    else
+        NO_COLOR=1 RUST_LOG=${RUST_LOG:-niri=info,smithay=warn,warn} "$BIN" -c "$cfg" <&5 3>&- 4>&- 5<&- &
+    fi
     np=$!
     wait "$np"
     nrc=$?
-    # a trap interrupts wait: the niri it killed still has to go
+    # a trap interrupts wait: the compositor it killed still has to go
     [ "$stop" = 1 ] && wait "$np" 2>/dev/null
     np=""
     lived=$(($(uptime_s) - t0))
@@ -131,8 +157,8 @@ while :; do
         result "ok ${ms}"
         bye 0
     fi
-    say "ended without a session: ${st:-never shown}, xcy-login ${rc:-no code}, niri $nrc, after ${lived} s"
-    # never showed a frame: niri, the seat or the GPU were not ready; again, a little later
+    say "ended without a session: ${st:-never shown}, xcy-login ${rc:-no code}, $WM $nrc, after ${lived} s"
+    # never showed a frame: the compositor, the seat or the GPU were not ready; again, a little later
     if [ "$st" != up ] && [ $try -lt 3 ]; then
         sleep $try
         try=$((try + 1))
@@ -144,10 +170,10 @@ done
 if [ "$st" != up ] || [ "$lived" -lt 20 ]; then
     fails=$((fails + 1))
     echo "$fails" >"$ST/fails" 2>/dev/null
-    result "fail ${st:-never shown}, xcy-login ${rc:-no code}, niri $nrc"
+    result "fail ${st:-never shown}, xcy-login ${rc:-no code}, $WM $nrc"
     # a quick exit makes greetd restart at once: a pause keeps it under its restart limit
     [ "$lived" -lt 5 ] && sleep 3
 else
-    result "closed ${st}, xcy-login ${rc:-no code}, niri $nrc"
+    result "closed ${st}, xcy-login ${rc:-no code}, $WM $nrc"
 fi
 bye 1

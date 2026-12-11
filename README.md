@@ -17,9 +17,12 @@ wiped from memory right after. It works with any session in `wayland-sessions`.
 
 ## On xcyOS
 
-The package manager installs it with the desktop (`xbps-install xcy-login`) and `xcy` makes greetd
-the login manager under runit. The greeter compositor is niri for now; running it on xcywm is the
-next step.
+The package manager installs it (`xbps-install xcy-login`) and `xcy greeter` makes it greetd's
+greeter under runit. The login screen runs inside its own [xcywm](https://github.com/xcyOS/xcywm),
+started with a config written at every start (`xcy-login xcywm`): no bindings at all, no XWayland,
+nothing started but the login screen. Without xcywm it uses niri the same way (`xcy-login kdl`);
+`XCY_LOGIN_WM=niri` picks niri on purpose. Needs xcywm 0.22.1.2 or newer (the
+`power-off-monitors` action darkens idle screens).
 
 `greet-session` is what greetd starts; the log is `/var/lib/xcy-login/log/greet.log`.
 
