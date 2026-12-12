@@ -1,6 +1,6 @@
 // Конфиг niri для экрана входа (`xcy-login kdl`, его пишет greet-session при каждом старте).
 // Свой файл niri вида не читает: из look.json берутся только мониторы (то, что написал шелл в
-// ~/.config/xcyshell/niri/outputs.kdl) и раскладки, и каждое значение проверяется по белому списку символов.
+// ~/.config/yarro/niri/outputs.kdl) и раскладки, и каждое значение проверяется по белому списку символов.
 // Иначе файл пользователя мог бы дать niri экрана входа spawn или бинд — а он видит пароли всех.
 // --plain: без мониторов, раскладок и ключей новых niri (если полный конфиг не прошёл проверку).
 
@@ -76,7 +76,7 @@ pub fn outputs(text: &str) -> String {
 }
 
 /// ночной свет и на экране входа: если шелл его включил (nightOn), niri экрана входа запускает
-/// wlsunset с теми же аргументами, что у шелла (xcyshell_px::night::args). Значения — чужие: числа
+/// wlsunset с теми же аргументами, что у шелла (yarro_px::night::args). Значения — чужие: числа
 /// зажаты в пределы там же, а в команду попадают только цифры, точки и минусы
 pub fn night(look: &Value) -> String {
     let on = look.get("nightOn").and_then(|v| v.as_bool()).unwrap_or(false);
@@ -86,7 +86,7 @@ pub fn night(look: &Value) -> String {
     let num = |k: &str| look.get(k).and_then(|v| v.as_f64()).filter(|x| x.is_finite());
     let place = num("nightLat").zip(num("nightLon"));
     let always = look.get("nightAlways").and_then(|v| v.as_bool()).unwrap_or(false);
-    let args = xcyshell_px::night::args(int("nightTemp", 4000), always, place, int("nightOnH", 20), int("nightOffH", 7));
+    let args = yarro_px::night::args(int("nightTemp", 4000), always, place, int("nightOnH", 20), int("nightOffH", 7));
     let list: Vec<String> = std::iter::once(bin.to_string()).chain(args).map(|a| q(&a)).collect();
     format!("\nspawn-at-startup {}\n", list.join(" "))
 }
@@ -106,8 +106,8 @@ pub fn config(look: &Value, plain: bool, me: &str) -> String {
         // чёрный: из него экран входа проявляется и в него уходит (между ним и сеансом — тоже чёрный)
         c += "layout {\n    background-color \"#000000\"\n}\n";
     }
-    if std::path::Path::new("/usr/share/icons/xcyshell-cursor/cursors").is_dir() {
-        c += "cursor {\n    xcursor-theme \"xcyshell-cursor\"\n    xcursor-size 24\n    hide-when-typing\n}\n";
+    if std::path::Path::new("/usr/share/icons/yarro-cursor/cursors").is_dir() {
+        c += "cursor {\n    xcursor-theme \"yarro-cursor\"\n    xcursor-size 24\n    hide-when-typing\n}\n";
     }
     c += "input {\n    keyboard {\n";
     let (lay, opt) = (s("kbLayout"), s("kbSwitch"));
@@ -162,7 +162,7 @@ mod tests {
 
     #[test]
     fn outputs_whitelist() {
-        let t = "// xcyshell\n\noutput \"DP-2\" {\n    mode \"1920x1080@180.000\"\n    scale 1\n    transform \"normal\"\n    position x=0 y=0\n    variable-refresh-rate on-demand=true\n}\n\noutput \"HDMI-A-1\" {\n    off\n}\nspawn-at-startup \"evil\"\noutput \"x\\\" { spawn\" {\n    mode \"1x1@60;rm\"\n}\n";
+        let t = "// yarro\n\noutput \"DP-2\" {\n    mode \"1920x1080@180.000\"\n    scale 1\n    transform \"normal\"\n    position x=0 y=0\n    variable-refresh-rate on-demand=true\n}\n\noutput \"HDMI-A-1\" {\n    off\n}\nspawn-at-startup \"evil\"\noutput \"x\\\" { spawn\" {\n    mode \"1x1@60;rm\"\n}\n";
         let o = super::outputs(t);
         assert!(o.contains("output \"DP-2\" {\n    mode \"1920x1080@180.000\"\n    scale 1\n    transform \"normal\"\n    position x=0 y=0\n}\n"));
         assert!(o.contains("output \"HDMI-A-1\" {\n    off\n}"));

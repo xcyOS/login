@@ -4,7 +4,7 @@
 // экран входа). Файлы вида пишет пользователь: здесь они только данные, всё проверяется.
 
 use std::path::{Path, PathBuf};
-use xcyshell_px::gfx::Img;
+use yarro_px::gfx::Img;
 
 /// папка вида: её отдаёт пользователю установщик, шелл пишет сюда при каждой смене вида.
 /// XCY_LOGIN_LOOK — для проверок (окружение экрана входа задают greetd и наш конфиг niri)
@@ -19,7 +19,7 @@ pub fn fonts_dir() -> PathBuf {
     if let Some(d) = std::env::var_os("XCY_LOGIN_FONTS").filter(|d| !d.is_empty()) {
         return d.into();
     }
-    let near = xcyshell_px::paths::self_exe().parent().map(|b| b.join("../share/xcy-login/fonts"));
+    let near = yarro_px::paths::self_exe().parent().map(|b| b.join("../share/xcy-login/fonts"));
     near.filter(|d| d.is_dir()).unwrap_or_else(|| "/usr/local/share/xcy-login/fonts".into())
 }
 
@@ -190,14 +190,14 @@ pub fn last() -> (String, String) {
 pub fn remember(user: &str, session: &str) {
     let d = Path::new(STATE);
     if d.is_dir() {
-        let _ = xcyshell_px::paths::write_atomic(&d.join("last"), &format!("{user}\n{session}\n"));
+        let _ = yarro_px::paths::write_atomic(&d.join("last"), &format!("{user}\n{session}\n"));
     }
 }
 
-/// вид, выложенный шеллом: настройки в формате ~/.config/xcyshell/shell.json. Файл пишет пользователь: читается
+/// вид, выложенный шеллом: настройки в формате ~/.config/yarro/shell.json. Файл пишет пользователь: читается
 /// только обычный файл (не ссылка) и не больше мегабайта (fifo или /dev/zero под этим именем не подвесят вход)
 pub fn look_json() -> serde_json::Value {
-    xcyshell_px::paths::read_capped_nofollow(&look_dir().join("look.json"), 1 << 20).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(serde_json::Value::Null)
+    yarro_px::paths::read_capped_nofollow(&look_dir().join("look.json"), 1 << 20).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or(serde_json::Value::Null)
 }
 
 /// что настроено для экрана входа (вкладка шелла «экран входа», ключи greet* в look.json)
@@ -233,7 +233,7 @@ impl Opts {
 /// обои: картинка шелла, уже обрезанная и в тонах палитры (размер первого монитора). Читается с
 /// потолками: файл ≤ 48 МБ, сторона ≤ 8K, память декодера ≤ 160 МБ; RGB сразу в пиксели холста
 pub fn wall() -> Option<Img> {
-    let bytes = xcyshell_px::paths::read_capped_nofollow(&look_dir().join("wall.png"), 48 << 20)?;
+    let bytes = yarro_px::paths::read_capped_nofollow(&look_dir().join("wall.png"), 48 << 20)?;
     let mut r = image::ImageReader::with_format(std::io::Cursor::new(&bytes), image::ImageFormat::Png);
     let mut lim = image::Limits::default();
     lim.max_image_width = Some(8192);
@@ -247,13 +247,13 @@ pub fn wall() -> Option<Img> {
         image::DynamicImage::ImageRgb8(i) => i.pixels().map(|p| 0xff00_0000 | (p.0[0] as u32) << 16 | (p.0[1] as u32) << 8 | p.0[2] as u32).collect(),
         other => {
             let i = other.to_rgba8();
-            let out = xcyshell_px::icons::from_rgba(&i);
+            let out = yarro_px::icons::from_rgba(&i);
             drop(i);
-            xcyshell_px::trim_heap();
+            yarro_px::trim_heap();
             return Some(out);
         }
     };
-    xcyshell_px::trim_heap();
+    yarro_px::trim_heap();
     Some(Img { w, h, px })
 }
 
@@ -289,7 +289,7 @@ pub fn sys_lang() -> String {
     t.lines().find_map(|l| l.strip_prefix("LANG=")).map(|v| v.trim_matches('"').to_string()).unwrap_or_default()
 }
 
-/// the session command through xcyshell's wrapper (xcy-login-session): only the plain `niri-session`, and only when the wrapper is there;
+/// the session command through yarro's wrapper (xcy-login-session): only the plain `niri-session`, and only when the wrapper is there;
 /// another session (GNOME, Plasma, …) is left alone
 pub fn wrap_session(cmd: Vec<String>, wrapper: &std::path::Path) -> Vec<String> {
     if cmd.first().map(String::as_str) == Some("niri-session") && wrapper.is_file() {
@@ -306,7 +306,7 @@ mod tests {
     use super::split_exec;
     #[test]
     fn the_niri_session_goes_through_the_wrapper_only_when_it_is_there() {
-        let d = std::env::temp_dir().join(format!("xcyshell-wrap-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("yarro-wrap-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&d);
         let w = d.join("xcy-login-session");
         assert_eq!(crate::data::wrap_session(vec!["niri-session".into()], &w), vec!["niri-session"], "no wrapper: unchanged");

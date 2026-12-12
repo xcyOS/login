@@ -1,13 +1,13 @@
 // Язык экрана входа — тот же механизм, что в шелле: надписи по-русски, английский по таблице
 // при отрисовке. Язык — из вида, который выложил шелл, иначе системный (LANG, /etc/locale.conf).
 // Третий язык — бразильский португальский: таблица PT_BR (i18n_pt_br.rs) от английского, у tf! —
-// третий шаблон. Какой язык — решает xcyshell_px::i18n (общий выбор для всех программ).
+// третий шаблон. Какой язык — решает yarro_px::i18n (общий выбор для всех программ).
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
-pub use xcyshell_px::i18n::{code, pt_br, translated};
+pub use yarro_px::i18n::{code, pt_br, translated};
 
 /// `shot`: собирать надписи, которые остались без перевода
 static AUDIT: AtomicBool = AtomicBool::new(false);
@@ -16,7 +16,7 @@ static MISSED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// "" — по LANG greetd или /etc/locale.conf, иначе «ru», «en», «pt-BR»
 pub fn set(lang: &str) {
     let sys = if lang.is_empty() { crate::data::sys_lang() } else { lang.to_string() };
-    xcyshell_px::i18n::set(&sys);
+    yarro_px::i18n::set(&sys);
 }
 
 /// перевод целой надписи (английский по PAIRS, португальский по PT_BR от английского); нет — как есть
@@ -30,7 +30,7 @@ pub fn tr(s: &str) -> &str {
     // (остальные языки переводятся по частям: без строки — английская)
     let known = table().contains_key(s);
     // названия языков (Русский, Українська) не переводятся нарочно
-    let name = xcyshell_px::i18n::LANGS.iter().any(|l| l.1 == s);
+    let name = yarro_px::i18n::LANGS.iter().any(|l| l.1 == s);
     // украинский сам кириллица: там выдаёт русский только буква, которой в нём нет (ы э ъ ё)
     let ru = if code() == "uk" { s.chars().any(|c| matches!(c, 'ы' | 'э' | 'ъ' | 'ё' | 'Ы' | 'Э' | 'Ё')) } else { s.chars().any(|c| matches!(c, 'а'..='я' | 'А'..='Я' | 'ё' | 'Ё')) };
     let missing = (!known && !name && ru) || (pt_br() && known && !lang_table().is_some_and(|t| t.contains_key(english)));
@@ -97,10 +97,10 @@ fn lang_table() -> Option<&'static HashMap<&'static str, &'static str>> {
 }
 
 /// строка tf! на языке без своего шаблона в коде: out собрана по английскому шаблону en, значения
-/// переезжают в шаблон языка (xcyshell_px::i18n::refill); нет строки в таблице — остаётся английская
+/// переезжают в шаблон языка (yarro_px::i18n::refill); нет строки в таблице — остаётся английская
 pub fn localize(en: &str, out: String) -> String {
     match lang_table().and_then(|t| t.get(en)) {
-        Some(to) => xcyshell_px::i18n::refill(en, &out, to).unwrap_or(out),
+        Some(to) => yarro_px::i18n::refill(en, &out, to).unwrap_or(out),
         None => out,
     }
 }
@@ -119,7 +119,7 @@ const PAIRS: &[(&str, &str)] = &[
     ("другой пользователь", "another user"),
     ("проверяю…", "checking…"),
     ("enter — войти", "enter — log in"),
-    ("демо: пароль xcyshell, esc — выйти", "demo: the password is xcyshell, esc to leave"),
+    ("демо: пароль yarro, esc — выйти", "demo: the password is yarro, esc to leave"),
     ("сон", "sleep"),
     ("перезагрузка", "reboot"),
     ("выключить", "power off"),

@@ -1,15 +1,15 @@
 // Состояние экрана входа и его отрисовка. Лицо — общее с экраном блокировки шелла
-// (xcyshell_px::face): обои под вуалью, часы, дата, 闇. Под ним — пользователь, поле пароля, строка
+// (yarro_px::face): обои под вуалью, часы, дата, 闇. Под ним — пользователь, поле пароля, строка
 // состояния; внизу слева — сеанс и раскладка, по центру — сон, перезагрузка, выключение,
 // вверху слева — имя машины (что из этого видно — настройки, data::Opts). Появление — проявлением
 // клетками из чёрного, уход — в чёрный; последний кадр ухода целиком чёрный: его и видно, пока
 // greetd запускает сеанс.
 
 use crate::data::{Opts, Session, User};
-use xcyshell_px::font::{self, PX};
-use xcyshell_px::gfx::{BoxStyle, Img, C, R};
-use xcyshell_px::look::Look;
-use xcyshell_px::ui::{Action, Cur, Field, Tone};
+use yarro_px::font::{self, PX};
+use yarro_px::gfx::{BoxStyle, Img, C, R};
+use yarro_px::look::Look;
+use yarro_px::ui::{Action, Cur, Field, Tone};
 use std::time::Instant;
 
 #[derive(Clone, Debug, PartialEq)]
@@ -31,7 +31,7 @@ impl Action for Act {
     }
 }
 
-pub type Ui<'a, 'b> = xcyshell_px::ui::Ui<'a, 'b, Act>;
+pub type Ui<'a, 'b> = yarro_px::ui::Ui<'a, 'b, Act>;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Phase {
@@ -116,7 +116,7 @@ impl G {
     /// новая картинка обоев: вуаль впекается сразу, кадр потом — копирование
     pub fn set_wall(&mut self, wall: Option<Img>) {
         self.wall = wall.map(|mut i| {
-            xcyshell_px::face::bake(&mut i, self.veil);
+            yarro_px::face::bake(&mut i, self.veil);
             i
         });
     }
@@ -156,10 +156,10 @@ pub fn draw(ui: &mut Ui, g: &G, w: i32, h: i32, main: bool) {
         ui.anim = true;
         return;
     }
-    xcyshell_px::face::backdrop_with(ui, g.wall.as_ref(), w, h, g.veil, g.wall.is_some());
-    let dy = if g.opts.clock { xcyshell_px::face::clock(ui, w, h) - 30 } else { h / 2 - 90 };
+    yarro_px::face::backdrop_with(ui, g.wall.as_ref(), w, h, g.veil, g.wall.is_some());
+    let dy = if g.opts.clock { yarro_px::face::clock(ui, w, h) - 30 } else { h / 2 - 90 };
     if g.opts.kanji {
-        xcyshell_px::face::kanji(ui, w, h);
+        yarro_px::face::kanji(ui, w, h);
     }
     ui.zone(R::new(0, 0, w, h), Act::Block, Cur::Default);
     if main {
@@ -259,7 +259,7 @@ fn draw_login(ui: &mut Ui, g: &G, w: i32, dy: i32) {
     } else if g.fails > 0 {
         (crate::tf!("неверно ×{}", "wrong ×{}", "incorreta ×{}", g.fails), t.ember)
     } else if g.demo {
-        ("демо: пароль xcyshell, esc — выйти".to_string(), t.text_faint)
+        ("демо: пароль yarro, esc — выйти".to_string(), t.text_faint)
     } else {
         ("enter — войти".to_string(), t.text_faint)
     };

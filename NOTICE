@@ -10,6 +10,6 @@ which is a fork of yami-greet
 
 Fonts in fonts/ (Tiny5, DotGothic16) are under the SIL Open Font License 1.1.
 
-Changes in this fork: renamed to xcy-login, renderer taken from xcyshell (xcyshell-px), state in
-/var/lib/xcy-login, the login cursor named xcyshell-cursor, the process refuses to run when it
+Changes in this fork: renamed to xcy-login, renderer taken from yarro (yarro-px), state in
+/var/lib/xcy-login, the login cursor named yarro-cursor, the process refuses to run when it
 cannot harden itself, the systemd-only niri session wrapper and upstream CI removed.
