@@ -11,8 +11,8 @@ name = "xcy-login"
 path = "src/main.rs"
 
 [dependencies]
-# the drawing library: xcyshell-px from xcyshell (12-hour clock, the fish, shared night-light arguments)
-xcyshell-px = { git = "https://github.com/xcyOS/xcyshell", rev = "ab3d5a291c5915a0f040ae695a8b38ee006e61f1" }
+# the drawing library: yarro-px from yarro (12-hour clock, the fish, shared night-light arguments)
+yarro-px = { git = "https://github.com/xcyOS/yarro", rev = "677ab36908577d18364d86189b9b245a2dad93e1" }
 smithay-client-toolkit = "0.20"
 wayland-client = "0.31"
 wayland-protocols = { version = "0.32", features = ["client", "staging"] }

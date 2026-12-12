@@ -38,10 +38,10 @@ use wayland_client::{
 use wayland_protocols::wp::cursor_shape::v1::client::wp_cursor_shape_device_v1::{Shape, WpCursorShapeDeviceV1};
 use wayland_protocols::wp::fractional_scale::v1::client::{wp_fractional_scale_manager_v1 as frac_mgr, wp_fractional_scale_v1 as frac};
 use wayland_protocols::wp::viewporter::client::{wp_viewport, wp_viewporter};
-use xcyshell_px::font::Fonts;
-use xcyshell_px::gfx::Canvas;
-use xcyshell_px::icons::Icons;
-use xcyshell_px::ui::{Cur, Zone};
+use yarro_px::font::Fonts;
+use yarro_px::gfx::Canvas;
+use yarro_px::icons::Icons;
+use yarro_px::ui::{Cur, Zone};
 
 /// простой без ввода: недописанный пароль стирается, курсор поля перестаёт мигать (ни одной
 /// перерисовки до ввода), мониторы гаснут через data::Opts::off_min
@@ -169,7 +169,7 @@ pub fn run(g: G, fonts: Fonts, t0: Instant) -> i32 {
         icons: Icons::new(""),
         g,
         ask,
-        minute: xcyshell_px::time::local_now().min,
+        minute: yarro_px::time::local_now().min,
         last_input: Instant::now(),
         screens_off: false,
         t0,
@@ -255,7 +255,7 @@ impl App {
                 self.dirty_main();
             }
         }
-        let m = xcyshell_px::time::local_now().min;
+        let m = yarro_px::time::local_now().min;
         if m != self.minute {
             self.minute = m;
             if !self.screens_off {
@@ -330,7 +330,7 @@ impl App {
         if w <= 0 || h <= 0 {
             return;
         }
-        let (pw, ph) = if s.vp.is_none() || s.scale == 1.0 { (w, h) } else { xcyshell_px::gfx::phys(w, h, s.scale) };
+        let (pw, ph) = if s.vp.is_none() || s.scale == 1.0 { (w, h) } else { yarro_px::gfx::phys(w, h, s.scale) };
         let up = (pw, ph) != (w, h);
         let need = (pw * ph * 4) as usize;
         if s.pool.as_ref().map(|p| p.len() < need).unwrap_or(true) {
@@ -356,7 +356,7 @@ impl App {
             s.anim = ui.anim;
         }
         if up {
-            xcyshell_px::gfx::upscale(&scratch, w, h, unsafe { std::slice::from_raw_parts_mut(out_ptr, out_len) }, pw, ph);
+            yarro_px::gfx::upscale(&scratch, w, h, unsafe { std::slice::from_raw_parts_mut(out_ptr, out_len) }, pw, ph);
         }
         self.scratch = scratch;
         let surf = s.layer.wl_surface().clone();
@@ -447,7 +447,7 @@ impl App {
             Phase::Pass | Phase::Name => {
                 if g.phase == Phase::Name {
                     let name = text.trim().to_string();
-                    xcyshell_px::ui::wipe(&mut text);
+                    yarro_px::ui::wipe(&mut text);
                     if name.is_empty() || name.len() > 64 || !name.chars().all(|c| c.is_alphanumeric() || "._-@".contains(c)) {
                         return;
                     }
@@ -457,10 +457,10 @@ impl App {
                 }
                 let (cmd, env) = match g.sessions.get(g.session) {
                     Some(s) => (s.cmd.clone(), s.env()),
-                    None => (vec!["xcywm-session".to_string()], vec!["XDG_SESSION_TYPE=wayland".to_string()]),
+                    None => (vec!["syndr-session".to_string()], vec!["XDG_SESSION_TYPE=wayland".to_string()]),
                 };
                 // niri-session через обёртку, если она стоит: Ctrl+C с терминала входа не кончает сеанс, HUP/TERM останавливают niri
-                let cmd = crate::data::wrap_session(cmd, std::path::Path::new("/usr/local/lib/xcyshell/xcy-login-session"));
+                let cmd = crate::data::wrap_session(cmd, std::path::Path::new("/usr/local/lib/yarro/xcy-login-session"));
                 let pass = if g.phase == Phase::Pass {
                     g.typed.clear();
                     Some(text)
@@ -475,7 +475,7 @@ impl App {
                 g.phase = Phase::Busy;
                 let _ = self.ask.send(Ask::Answer(Some(text)));
             }
-            _ => xcyshell_px::ui::wipe(&mut text),
+            _ => yarro_px::ui::wipe(&mut text),
         }
     }
 
@@ -552,7 +552,7 @@ impl App {
             }
             Keysym::Up if matches!(g.phase, Phase::Pass | Phase::Name) && g.can_pick() => return self.act(Act::UserPrev, false),
             Keysym::Down if matches!(g.phase, Phase::Pass | Phase::Name) && g.can_pick() => return self.act(Act::UserNext, false),
-            // правка поля — общая для всех программ xcyshell (xcyshell_px::ui::Field::key): слова, отмена, Ctrl+A по положению клавиши (и в
+            // правка поля — общая для всех программ yarro (yarro_px::ui::Field::key): слова, отмена, Ctrl+A по положению клавиши (и в
             // русской раскладке); пароль помечен секретным: его нельзя ни копировать, ни вырезать. Ctrl+U стирает всё
             _ if self.mods.logo => {}
             _ if ctrl && e.raw_code == 22 => g.field.wipe(),
@@ -560,8 +560,8 @@ impl App {
                 let typing = e.utf8.as_deref().is_some_and(|t| !t.is_empty());
                 if !(typing && g.field.text.len() >= 512) {
                     g.field.secret = !matches!(g.phase, Phase::Name);
-                    let key = xcyshell_px::ui::KeyIn { sym: e.keysym.raw(), code: e.raw_code, text: e.utf8.as_deref(), ctrl, shift: self.mods.shift, alt: self.mods.alt };
-                    if g.field.key(&key) == xcyshell_px::ui::Edited::Changed && g.fails > 0 {
+                    let key = yarro_px::ui::KeyIn { sym: e.keysym.raw(), code: e.raw_code, text: e.utf8.as_deref(), ctrl, shift: self.mods.shift, alt: self.mods.alt };
+                    if g.field.key(&key) == yarro_px::ui::Edited::Changed && g.fails > 0 {
                         g.status.clear();
                     }
                 }

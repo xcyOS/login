@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install (or update) the xcyshell login screen: greetd starts xcy-login inside niri, from the next
+# Install (or update) the yarro login screen: greetd starts xcy-login inside niri, from the next
 # boot. Run from the repo as yourself; it builds xcy-login and asks for sudo once.
 #   install-system.sh [--no-enable] [--yes]   --no-enable: install, leave the login manager alone; --yes: do not ask
 # The installer runs the root half itself (as root):
@@ -60,10 +60,10 @@ seat_setup() {
 # runit (Void): runsvdir starts or stops a service as soon as its link comes or goes, so a login
 # manager switched now would end the running session or jump to its own VT. The switch waits for
 # the next boot: a stage-1 script (core-services) does it once and removes itself
-RUNIT_HOOK=/etc/runit/core-services/90-xcyshell-greetd.sh
+RUNIT_HOOK=/etc/runit/core-services/90-yarro-greetd.sh
 runit_switch() {
   if [[ -d /etc/runit/core-services ]]; then
-    { echo "# xcyshell: switches the login manager at this boot (install-system.sh), then removes itself"
+    { echo "# yarro: switches the login manager at this boot (install-system.sh), then removes itself"
       printf '%s\n' "$@"
       echo "rm -f $RUNIT_HOOK"; } >"$RUNIT_HOOK.new" && mv -f "$RUNIT_HOOK.new" "$RUNIT_HOOK"
     echo "runit: the login manager switches at the next boot (this session is untouched)"
@@ -171,36 +171,36 @@ system() {
     tmp="$(mktemp /var/lib/xcy-login/.last.XXXXXX)"
     printf '%s\nniri\n' "$user" >"$tmp" && chown "$g:$gg" "$tmp" && chmod 600 "$tmp" && mv -fT "$tmp" "$STATE/last" || rm -f -- "$tmp"
   fi
-  install -Dm755 "$ROOT/greet-session" /usr/local/lib/xcyshell/greet-session
+  install -Dm755 "$ROOT/greet-session" /usr/local/lib/yarro/greet-session
   install -Dm644 -t /usr/local/share/xcy-login/fonts "$ROOT/fonts/Tiny5.ttf" "$ROOT/fonts/DotGothic16-Regular.ttf" "$ROOT/fonts/OFL-tiny5.txt" "$ROOT/fonts/OFL-dotgothic16.txt"
   # the pixel cursor: niri of the login screen reads /usr/share/icons only
   if [[ -n $cursor && -d $cursor ]]; then
-    rm -rf -- /usr/share/icons/xcyshell-cursor
-    cp -r "$cursor" /usr/share/icons/xcyshell-cursor
-    chmod -R a+rX /usr/share/icons/xcyshell-cursor
+    rm -rf -- /usr/share/icons/yarro-cursor
+    cp -r "$cursor" /usr/share/icons/yarro-cursor
+    chmod -R a+rX /usr/share/icons/yarro-cursor
   fi
   seat_setup "$g"
   # greetd's own config is kept once (./install.sh --uninstall puts it back); its terminal stays
   mkdir -p /etc/greetd
   # before the rename the login screen was called yami: its backup of the system's own config moves to the new name,
   # and a config that says «# yami:» is ours, not the system's
-  # the saved original of the person's login setup keeps its meaning through the renames (yami → nemo → xcyshell)
-  [[ -e $CONF.yami-orig && ! -e $CONF.xcyshell-orig ]] && mv -f "$CONF.yami-orig" "$CONF.xcyshell-orig"
-  [[ -e $CONF.nemo-orig && ! -e $CONF.xcyshell-orig ]] && mv -f "$CONF.nemo-orig" "$CONF.xcyshell-orig"
-  if [[ -f $CONF ]] && ! head -n1 "$CONF" | grep -q '^# \(xcyshell\|nemo\|yami\):' && [[ ! -e $CONF.xcyshell-orig ]]; then
-    cp -p "$CONF" "$CONF.xcyshell-orig"
+  # the saved original of the person's login setup keeps its meaning through the renames (yami → nemo → yarro)
+  [[ -e $CONF.yami-orig && ! -e $CONF.yarro-orig ]] && mv -f "$CONF.yami-orig" "$CONF.yarro-orig"
+  [[ -e $CONF.nemo-orig && ! -e $CONF.yarro-orig ]] && mv -f "$CONF.nemo-orig" "$CONF.yarro-orig"
+  if [[ -f $CONF ]] && ! head -n1 "$CONF" | grep -q '^# \(yarro\|nemo\|yami\):' && [[ ! -e $CONF.yarro-orig ]]; then
+    cp -p "$CONF" "$CONF.yarro-orig"
   fi
   local vt
-  vt="$(awk '/^[[:space:]]*\[/ { s = $0 } s ~ /terminal/ && /^[[:space:]]*vt[[:space:]]*=/ { sub(/^[^=]*=[[:space:]]*/, ""); print; exit }' "$CONF.xcyshell-orig" 2>/dev/null)"
+  vt="$(awk '/^[[:space:]]*\[/ { s = $0 } s ~ /terminal/ && /^[[:space:]]*vt[[:space:]]*=/ { sub(/^[^=]*=[[:space:]]*/, ""); print; exit }' "$CONF.yarro-orig" 2>/dev/null)"
   [[ $vt =~ ^([0-9]+|\"[a-z]+\")$ ]] || vt=1
   # without systemd nothing stops the getty on tty1 for greetd: the login screen takes VT 7
   [[ $INIT != systemd && $vt == 1 ]] && vt=7
-  printf '%s\n' "# xcyshell: the login screen (install-system.sh; ./install.sh --uninstall puts the old file back)" \
-    "[terminal]" "vt = $vt" "" "[default_session]" "command = \"/usr/local/lib/xcyshell/greet-session\"" "user = \"$g\"" >"$CONF.new"
+  printf '%s\n' "# yarro: the login screen (install-system.sh; ./install.sh --uninstall puts the old file back)" \
+    "[terminal]" "vt = $vt" "" "[default_session]" "command = \"/usr/local/lib/yarro/greet-session\"" "user = \"$g\"" >"$CONF.new"
   mv -f "$CONF.new" "$CONF"
-  # the SDDM theme xcyshell had before its own login screen
-  rm -rf -- /usr/share/sddm/themes/xcyshell /etc/sddm.conf.d/zz-xcyshell.conf /etc/sddm.conf.d/10-xcyshell.conf
-  relabel /var/lib/xcy-login /usr/local/lib/xcyshell /usr/local/share/xcy-login /usr/share/icons/xcyshell-cursor /etc/greetd
+  # the SDDM theme yarro had before its own login screen
+  rm -rf -- /usr/share/sddm/themes/yarro /etc/sddm.conf.d/zz-yarro.conf /etc/sddm.conf.d/10-yarro.conf
+  relabel /var/lib/xcy-login /usr/local/lib/yarro /usr/local/share/xcy-login /usr/share/icons/yarro-cursor /etc/greetd
   ((enable)) && enable_greetd
   return 0
 }
@@ -242,7 +242,7 @@ fi
 # the updater's clone builds into the cache (install.sh did it a moment ago): the same target, so
 # nothing is built twice; a checkout of your own builds into its shell/target
 TARGET="${CARGO_TARGET_DIR:-}"
-[[ -z $TARGET && $ROOT == "${XDG_DATA_HOME:-$HOME/.local/share}/xcyshell/src" ]] && TARGET="${XDG_CACHE_HOME:-$HOME/.cache}/xcyshell/target"
+[[ -z $TARGET && $ROOT == "${XDG_DATA_HOME:-$HOME/.local/share}/yarro/src" ]] && TARGET="${XDG_CACHE_HOME:-$HOME/.cache}/yarro/target"
 TARGET="${TARGET:-$ROOT/target}"
 # готовый бинарь лежит рядом (установка из архива выпуска): собирать нечего
 GREET="$ROOT/xcy-login"
@@ -252,19 +252,19 @@ if [[ ! -x $GREET ]]; then
 fi
 TMP="$(mktemp -d)"
 trap 'rm -rf -- "$TMP"' EXIT
-# курсор экрана входа: его рисует шелл xcyshell; без шелла — системный
-if command -v xcyshelld >/dev/null; then xcyshelld recolor --cursor-to "$TMP/xcyshell-cursor" || true; fi
+# курсор экрана входа: его рисует шелл yarro; без шелла — системный
+if command -v yarrod >/dev/null; then yarrod recolor --cursor-to "$TMP/yarro-cursor" || true; fi
 # the login manager greetd replaces (systemd): ./install.sh --uninstall enables it again; on OpenRC
 # and runit the root half writes them down itself (/var/lib/xcy-login/replaced)
-STATE_D="${XDG_STATE_HOME:-$HOME/.local/state}/xcyshell"
+STATE_D="${XDG_STATE_HOME:-$HOME/.local/state}/yarro"
 prev="$(basename "$(readlink /etc/systemd/system/display-manager.service 2>/dev/null)" .service)"
 if [[ -n $prev && $prev != greetd && ! -s $STATE_D/login-dm ]]; then
   mkdir -p "$STATE_D" && printf '%s\n' "$prev" >"$STATE_D/login-dm"
 fi
-$SU "$ROOT/install-system.sh" --system "$(id -un)" --bin "$GREET" --cursor "$TMP/xcyshell-cursor" "${ENABLE[@]}"
+$SU "$ROOT/install-system.sh" --system "$(id -un)" --bin "$GREET" --cursor "$TMP/yarro-cursor" "${ENABLE[@]}"
 # the look of the shell, now (it keeps it current itself)
-xcyshelld login sync >/dev/null 2>&1 || true
+yarrod login sync >/dev/null 2>&1 || true
 echo "login screen: xcy-login in greetd ($(/usr/local/bin/xcy-login --version))"
 # SDDM (the login screen before 2.6, often installed by this installer) is off now, not removed: it
-# may be KDE's. Once the new login screen has let you in, `xcyshell doctor` prints the command to remove it
-command -v sddm >/dev/null && echo "SDDM is turned off, not removed; after the first login here, xcyshell doctor tells how to remove it if nothing else uses it"
+# may be KDE's. Once the new login screen has let you in, `yarro doctor` prints the command to remove it
+command -v sddm >/dev/null && echo "SDDM is turned off, not removed; after the first login here, yarro doctor tells how to remove it if nothing else uses it"

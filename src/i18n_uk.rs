@@ -22,7 +22,7 @@ const UK: &[(&str, &str)] = &[
     ("Wednesday", "Середа"),
     ("another user", "інший користувач"),
     ("checking…", "перевіряю…"),
-    ("demo: the password is xcyshell, esc to leave", "демо: пароль — xcyshell, esc — вийти"),
+    ("demo: the password is yarro, esc to leave", "демо: пароль — yarro, esc — вийти"),
     ("enter — log in", "enter — увійти"),
     ("going to sleep…", "присипляю…"),
     ("no Wayland sessions", "немає сесій Wayland"),

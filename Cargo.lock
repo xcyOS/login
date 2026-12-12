@@ -954,22 +954,7 @@ dependencies = [
  "toml",
  "wayland-client",
  "wayland-protocols",
- "xcyshell-px",
-]
-
-[[package]]
-name = "xcyshell-px"
-version = "3.3.1"
-source = "git+https://github.com/xcyOS/xcyshell?rev=ab3d5a291c5915a0f040ae695a8b38ee006e61f1#ab3d5a291c5915a0f040ae695a8b38ee006e61f1"
-dependencies = [
- "ab_glyph",
- "image",
- "jpeg-decoder",
- "libc",
- "resvg",
- "serde",
- "serde_json",
- "unicode-bidi",
+ "yarro-px",
 ]
 
 [[package]]
@@ -997,6 +982,21 @@ name = "xmlwriter"
 version = "0.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
+
+[[package]]
+name = "yarro-px"
+version = "3.3.1"
+source = "git+https://github.com/xcyOS/yarro?rev=677ab36908577d18364d86189b9b245a2dad93e1#677ab36908577d18364d86189b9b245a2dad93e1"
+dependencies = [
+ "ab_glyph",
+ "image",
+ "jpeg-decoder",
+ "libc",
+ "resvg",
+ "serde",
+ "serde_json",
+ "unicode-bidi",
+]
 
 [[package]]
 name = "zlib-rs"

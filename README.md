@@ -1,7 +1,7 @@
 # xcyOS login
 
 `xcy-login`, the login screen of xcyOS: a [greetd](https://sr.ht/~kennylevinsen/greetd/) greeter
-that draws itself with the xcyshell pixel face: a big clock, your wallpaper under a veil, the users
+that draws itself with the yarro pixel face: a big clock, your wallpaper under a veil, the users
 to pick from, sessions, keyboard layouts and power buttons. The password goes to greetd only and is
 wiped from memory right after. It works with any session in `wayland-sessions`.
 
@@ -18,10 +18,10 @@ wiped from memory right after. It works with any session in `wayland-sessions`.
 ## On xcyOS
 
 The package manager installs it (`xbps-install xcy-login`) and `xcy greeter` makes it greetd's
-greeter under runit. The login screen runs inside its own [xcywm](https://github.com/xcyOS/xcywm),
-started with a config written at every start (`xcy-login xcywm`): no bindings at all, no XWayland,
-nothing started but the login screen. Without xcywm it uses niri the same way (`xcy-login kdl`);
-`XCY_LOGIN_WM=niri` picks niri on purpose. Needs xcywm 0.22.1.2 or newer (the
+greeter under runit. The login screen runs inside its own [syndr](https://github.com/xcyOS/syndr),
+started with a config written at every start (`xcy-login syndr`): no bindings at all, no XWayland,
+nothing started but the login screen. Without syndr it uses niri the same way (`xcy-login kdl`);
+`XCY_LOGIN_WM=niri` picks niri on purpose. Needs syndr 0.22.1.2 or newer (the
 `power-off-monitors` action darkens idle screens).
 
 `greet-session` is what greetd starts; the log is `/var/lib/xcy-login/log/greet.log`.
@@ -29,7 +29,7 @@ nothing started but the login screen. Without xcywm it uses niri the same way (`
 ## Try it without logging out
 
 ```sh
-xcy-login --demo           # no greetd; the password is «xcyshell», Esc leaves
+xcy-login --demo           # no greetd; the password is «yarro», Esc leaves
 xcy-login shot -o DIR      # every state as PNG, no Wayland needed
 ```
 
@@ -40,7 +40,7 @@ cargo build --release
 cargo test --release
 ```
 
-The renderer is `xcyshell-px` from [xcyshell](https://github.com/xcyOS/xcyshell) at a pinned
+The renderer is `yarro-px` from [yarro](https://github.com/xcyOS/yarro) at a pinned
 commit. The other xcyOS apps live in [xcyOS apps](https://github.com/xcyOS/apps).
 
 ## Credits

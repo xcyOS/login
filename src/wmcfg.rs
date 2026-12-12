@@ -1,9 +1,9 @@
-// The xcywm config of the login screen (`xcy-login xcywm`, written by greet-session at every start).
+// The syndr config of the login screen (`xcy-login syndr`, written by greet-session at every start).
 // Like the niri one (kdl.rs) it takes from look.json only the monitors and the keyboard layouts, each
 // value checked against a whitelist first (kdl::outputs), and it drops every built-in binding: the
 // compositor of the login screen sees everyone's passwords, so nothing in it may start a program
 // but the login screen itself (and wlsunset when the shell turned the night light on).
-// --plain: no monitors and no layouts (when the full config fails `xcywm --check-config`).
+// --plain: no monitors and no layouts (when the full config fails `syndr --check-config`).
 
 use serde_json::Value;
 
@@ -11,8 +11,8 @@ fn q(s: &str) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
-/// the sanitized output blocks of kdl::outputs as xcywm [[outputs]] tables; `off` monitors are left
-/// out (xcywm keeps every connected monitor on, so the login screen is never on a dark one)
+/// the sanitized output blocks of kdl::outputs as syndr [[outputs]] tables; `off` monitors are left
+/// out (syndr keeps every connected monitor on, so the login screen is never on a dark one)
 pub fn outputs(kdl: &str) -> String {
     let mut out = String::new();
     let mut cur: Option<(String, Vec<String>, bool)> = None;
@@ -38,7 +38,7 @@ pub fn outputs(kdl: &str) -> String {
         match w.as_slice() {
             ["}"] => flush(&mut cur, &mut out),
             ["off"] => *off = true,
-            // the resolution only: xcywm picks the advertised mode, never a forced modeline
+            // the resolution only: syndr picks the advertised mode, never a forced modeline
             ["mode", m] => {
                 if let Some((res, _)) = m.trim_matches('"').split_once('@') {
                     fields.push(format!("mode = {}", q(res)));
@@ -62,25 +62,25 @@ pub fn outputs(kdl: &str) -> String {
 pub fn config(look: &Value, plain: bool, me: &str) -> String {
     let s = |k: &str| look.get(k).and_then(|v| v.as_str()).unwrap_or("").trim().to_string();
     let ok = |v: &str, extra: &str, max: usize| !v.is_empty() && v.len() <= max && v.chars().all(|c| c.is_ascii_alphanumeric() || extra.contains(c));
-    // the login screen leaves (logged in, crashed, shutting down): xcywm after it. The exit code goes
-    // to greet-session's runtime folder; xcywm gives what it starts its own stderr, so the login
+    // the login screen leaves (logged in, crashed, shutting down): syndr after it. The exit code goes
+    // to greet-session's runtime folder; syndr gives what it starts its own stderr, so the login
     // screen's messages go to greet-session's log (XCY_LOGIN_LOG)
-    let run = "\"$0\" 2>>\"${XCY_LOGIN_LOG:-/dev/null}\"; rc=$?; [ -d \"$XDG_RUNTIME_DIR\" ] && echo $rc >\"$XDG_RUNTIME_DIR/xcy-login.rc\"; \"${XCY_LOGIN_XCYWM:-xcywm}\" msg action quit";
-    // xcywm runs each autostart entry through sh -c
+    let run = "\"$0\" 2>>\"${XCY_LOGIN_LOG:-/dev/null}\"; rc=$?; [ -d \"$XDG_RUNTIME_DIR\" ] && echo $rc >\"$XDG_RUNTIME_DIR/xcy-login.rc\"; \"${XCY_LOGIN_SYNDR:-syndr}\" msg action quit";
+    // syndr runs each autostart entry through sh -c
     let mut auto = vec![format!("sh -c {} {}", shq(run), shq(me))];
     if !plain {
         if let Some(night) = night(look) {
             auto.push(night);
         }
     }
-    let mut c = String::from("# xcy-login: xcywm of the login screen (written by `xcy-login xcywm` at every start)\n\n");
+    let mut c = String::from("# xcy-login: syndr of the login screen (written by `xcy-login syndr` at every start)\n\n");
     c += &format!("autostart = [{}]\n", auto.iter().map(|a| toml_str(a)).collect::<Vec<_>>().join(", "));
     c += "\n[bindings]\ndisable_defaults = [\"keys\", \"mouse\", \"gestures\", \"touch\"]\n";
     c += "\n[session]\nrestore_windows = false\nrestore_camera = false\nrestore_bookmarks = false\n";
     c += "\n[background]\ntype = \"none\"\n";
     c += "\n[xwayland]\nenabled = false\n";
-    if std::path::Path::new("/usr/share/icons/xcyshell-cursor/cursors").is_dir() {
-        c += "\n[cursor]\ntheme = \"xcyshell-cursor\"\nsize = 24\n";
+    if std::path::Path::new("/usr/share/icons/yarro-cursor/cursors").is_dir() {
+        c += "\n[cursor]\ntheme = \"yarro-cursor\"\nsize = 24\n";
     }
     c += "\n[input.keyboard]\n";
     let (lay, opt) = (s("kbLayout"), s("kbSwitch"));
