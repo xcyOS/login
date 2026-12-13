@@ -21,8 +21,8 @@ The package manager installs it (`xbps-install xcy-login`) and `xcy greeter` mak
 greeter under runit. The login screen runs inside its own [syndr](https://github.com/xcyOS/syndr),
 started with a config written at every start (`xcy-login syndr`): no bindings at all, no XWayland,
 nothing started but the login screen. Without syndr it uses niri the same way (`xcy-login kdl`);
-`XCY_LOGIN_WM=niri` picks niri on purpose. Needs syndr 0.22.1.2 or newer (the
-`power-off-monitors` action darkens idle screens).
+`XCY_LOGIN_WM=niri` picks niri on purpose. Needs syndr 0.22.1.6 or newer (the config turns off syndr's own XDG autostart, so no
+autostart entry runs as the greeter account; `power-off-monitors` darkens idle screens).
 
 `greet-session` is what greetd starts; the log is `/var/lib/xcy-login/log/greet.log`.
 
