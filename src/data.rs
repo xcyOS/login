@@ -180,15 +180,31 @@ impl Session {
     }
 }
 
-/// the session picked at start: the last one used, then the xcyOS desktop through its launcher (xcyos-syndr: xcyos-session brings the
-/// keyboard, renderer and GPU environment and tells the user services the desktop is up), then any syndr session, then niri
-pub fn default_session(sessions: &[Session], last: &str) -> usize {
+/// the session picked at start: the last one used, then the desktop the system starts by default (xcyOS: the one
+/// /etc/xcyos/session.conf names, which the installer sets to the desktop picked first), then the xcyOS desktop through
+/// its launcher (xcyos-syndr: xcyos-session brings the keyboard, renderer and GPU environment and tells the user services
+/// the desktop is up), then any syndr session, then niri
+pub fn default_session(sessions: &[Session], last: &str, system: &str) -> usize {
     let at = |f: &dyn Fn(&Session) -> bool| sessions.iter().position(f);
+    let sys = if system.is_empty() { String::new() } else { format!("xcyos-{system}") };
     at(&|s| !last.is_empty() && s.id == last)
+        .or_else(|| at(&|s| !sys.is_empty() && s.id == sys))
         .or_else(|| at(&|s| s.id == "xcyos-syndr"))
         .or_else(|| at(&|s| s.id.contains("syndr")))
         .or_else(|| at(&|s| s.id.contains("niri")))
         .unwrap_or(0)
+}
+
+/// the desktop xcyOS starts by default: COMPOSITOR= of /etc/xcyos/session.conf, when it names one (not `auto`)
+pub fn system_desktop() -> String {
+    std::fs::read_to_string("/etc/xcyos/session.conf").map(|t| conf_desktop(&t)).unwrap_or_default()
+}
+
+/// COMPOSITOR= of a session.conf text: a plain name, `auto` and anything odd → empty
+pub fn conf_desktop(text: &str) -> String {
+    let v = text.lines().rev().find_map(|l| l.trim().strip_prefix("COMPOSITOR=")).unwrap_or("").trim().trim_matches(|c| c == '"' || c == '\'');
+    let v = v.to_ascii_lowercase();
+    if v == "auto" || v.is_empty() || v.len() > 32 || !v.chars().all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-') { String::new() } else { v }
 }
 
 /// the command when no session file is there: xcyOS's launcher for syndr, else syndr's own session script
@@ -349,12 +365,26 @@ mod tests {
     #[test]
     fn the_xcyos_desktop_comes_before_a_plain_syndr_session() {
         let v: Vec<_> = ["niri", "syndr", "xcyos", "xcyos-syndr"].into_iter().map(session).collect();
-        assert_eq!(crate::data::default_session(&v, ""), 3);
-        assert_eq!(crate::data::default_session(&v, "niri"), 0, "the last session wins");
-        assert_eq!(crate::data::default_session(&v, "gone"), 3, "a removed last session falls back");
-        assert_eq!(crate::data::default_session(&v[..3], ""), 1);
-        assert_eq!(crate::data::default_session(&v[..1], ""), 0);
-        assert_eq!(crate::data::default_session(&[], ""), 0);
+        assert_eq!(crate::data::default_session(&v, "", ""), 3);
+        assert_eq!(crate::data::default_session(&v, "niri", ""), 0, "the last session wins");
+        assert_eq!(crate::data::default_session(&v, "gone", ""), 3, "a removed last session falls back");
+        assert_eq!(crate::data::default_session(&v[..3], "", ""), 1);
+        assert_eq!(crate::data::default_session(&v[..1], "", ""), 0);
+        assert_eq!(crate::data::default_session(&[], "", ""), 0);
+    }
+
+    // a niri-first install with syndr beside it: the first login offered syndr, and the system starts niri
+    #[test]
+    fn the_desktop_the_system_starts_comes_before_syndr() {
+        let v: Vec<_> = ["xcyos", "xcyos-niri", "xcyos-syndr"].into_iter().map(session).collect();
+        assert_eq!(crate::data::default_session(&v, "", "niri"), 1);
+        assert_eq!(crate::data::default_session(&v, "xcyos-syndr", "niri"), 2, "the last session still wins");
+        assert_eq!(crate::data::default_session(&v, "", "mango"), 2, "a desktop without an entry falls back");
+        assert_eq!(crate::data::conf_desktop("# x\nCOMPOSITOR=niri\n"), "niri");
+        assert_eq!(crate::data::conf_desktop("COMPOSITOR=auto\n"), "");
+        assert_eq!(crate::data::conf_desktop("COMPOSITOR=\"Syndr\"\n"), "syndr");
+        assert_eq!(crate::data::conf_desktop("COMPOSITOR=../x\n"), "");
+        assert_eq!(crate::data::conf_desktop(""), "");
     }
 
     #[test]

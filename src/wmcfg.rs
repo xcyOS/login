@@ -75,6 +75,8 @@ pub fn config(look: &Value, plain: bool, me: &str) -> String {
     }
     let mut c = String::from("# xcy-login: syndr of the login screen (written by `xcy-login syndr` at every start)\n\n");
     c += &format!("autostart = [{}]\n", auto.iter().map(|a| toml_str(a)).collect::<Vec<_>>().join(", "));
+    // without systemd syndr runs /etc/xdg/autostart itself (syndr 0.22.1.6): never as the greeter account
+    c += "xdg_autostart = \"off\"\n";
     c += "\n[bindings]\ndisable_defaults = [\"keys\", \"mouse\", \"gestures\", \"touch\"]\n";
     c += "\n[session]\nrestore_windows = false\nrestore_camera = false\nrestore_bookmarks = false\n";
     c += "\n[background]\ntype = \"none\"\n";
@@ -133,6 +135,9 @@ mod tests {
         assert!(c.contains("[xwayland]\nenabled = false"));
         let parsed: toml::Value = toml::from_str(&c).expect("valid TOML");
         assert_eq!(parsed["autostart"].as_array().map(Vec::len), Some(1));
+        assert_eq!(parsed["xdg_autostart"].as_str(), Some("off"), "the login screen starts no XDG autostart entry: {c}");
+        let plain: toml::Value = toml::from_str(&config(&json!({}), true, "/usr/bin/xcy-login")).expect("valid TOML");
+        assert_eq!(plain["xdg_autostart"].as_str(), Some("off"));
     }
 
     /// layouts and outputs come through the whitelist; junk does not reach the file
