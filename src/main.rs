@@ -72,7 +72,7 @@ fn state(v: &serde_json::Value, demo: bool) -> G {
     let sessions = data::sessions();
     let (lu, ls) = data::last();
     let user = users.iter().position(|u| u.name == lu).unwrap_or(0);
-    let session = sessions.iter().position(|s| s.id == ls).or_else(|| sessions.iter().position(|s| s.id.contains("syndr"))).or_else(|| sessions.iter().position(|s| s.id.contains("niri"))).unwrap_or(0);
+    let session = data::default_session(&sessions, &ls);
     let layouts: Vec<String> = v.get("kbLayout").and_then(|x| x.as_str()).unwrap_or("").split(',').map(|s| s.split('(').next().unwrap_or("").trim().to_string()).filter(|s| !s.is_empty()).collect();
     // поле с запасом: пароль не переезжает в памяти, пока его набирают (старые копии не остаются)
     let mut field = yarro_px::ui::Field::default();
