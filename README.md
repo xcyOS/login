@@ -10,7 +10,8 @@ wiped from memory right after. It works with any session in `wayland-sessions`.
 - Starts in tens of milliseconds, a dissolve to black when you log in, no text flashing on the tty.
 - Every monitor gets the face; the field is on the one with the keyboard. Screens go dark after a
   few idle minutes.
-- Remembers who logged in last and with which session.
+- Remembers who logged in last and with which session; for a first login it preselects the
+  system's desktop from `/etc/xcyos/session.conf` (syndr on the xcyOS premier image).
 - Falls back by itself: when the greeter cannot show twice in a row, greetd's text greeter
   (agreety) takes the next login, so a broken driver never locks you out.
 - Refuses to ask for a password when it cannot turn off core dumps and ptrace for itself.
@@ -21,8 +22,13 @@ The package manager installs it (`xbps-install xcy-login`) and `xcy greeter` mak
 greeter under runit. The login screen runs inside its own [syndr](https://github.com/xcyOS/syndr),
 started with a config written at every start (`xcy-login syndr`): no bindings at all, no XWayland,
 nothing started but the login screen. Without syndr it uses niri the same way (`xcy-login kdl`);
-`XCY_LOGIN_WM=niri` picks niri on purpose. Needs syndr 0.22.1.6 or newer (the config turns off syndr's own XDG autostart, so no
-autostart entry runs as the greeter account; `power-off-monitors` darkens idle screens).
+`XCY_LOGIN_WM=niri` picks niri on purpose. Needs syndr 0.22.1.6 or newer: the config turns off
+syndr's own XDG autostart (`xdg_autostart = "off"`), so no autostart entry runs as the greeter
+account, and `power-off-monitors` darkens idle screens.
+
+It is the login screen of the xcyOS premier image (syndr, yarro, xcy-login); the mainstream image
+keeps tuigreet. The package depends on `xcyos-greetd`, which creates the `_greeter` account its
+state and log directories belong to.
 
 `greet-session` is what greetd starts; the log is `/var/lib/xcy-login/log/greet.log`.
 
