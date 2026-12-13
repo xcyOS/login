@@ -180,6 +180,31 @@ impl Session {
     }
 }
 
+/// the session picked at start: the last one used, then the xcyOS desktop through its launcher (xcyos-syndr: xcyos-session brings the
+/// keyboard, renderer and GPU environment and tells the user services the desktop is up), then any syndr session, then niri
+pub fn default_session(sessions: &[Session], last: &str) -> usize {
+    let at = |f: &dyn Fn(&Session) -> bool| sessions.iter().position(f);
+    at(&|s| !last.is_empty() && s.id == last)
+        .or_else(|| at(&|s| s.id == "xcyos-syndr"))
+        .or_else(|| at(&|s| s.id.contains("syndr")))
+        .or_else(|| at(&|s| s.id.contains("niri")))
+        .unwrap_or(0)
+}
+
+/// the command when no session file is there: xcyOS's launcher for syndr, else syndr's own session script
+pub fn fallback_cmd(have: impl Fn(&str) -> bool) -> Vec<String> {
+    if have("xcyos-session") {
+        vec!["xcyos-session".into(), "syndr".into()]
+    } else {
+        vec!["syndr-session".into()]
+    }
+}
+
+/// есть ли программа в PATH (для fallback_cmd)
+pub fn in_path(p: &str) -> bool {
+    !p.contains('/') && !p.is_empty() && runnable(p)
+}
+
 /// последний вход: пользователь и сеанс
 pub fn last() -> (String, String) {
     let t = std::fs::read_to_string(Path::new(STATE).join("last")).unwrap_or_default();
@@ -314,6 +339,28 @@ mod tests {
         assert_eq!(crate::data::wrap_session(vec!["niri-session".into()], &w), vec![w.to_string_lossy().to_string()]);
         assert_eq!(crate::data::wrap_session(vec!["gnome-session".into()], &w), vec!["gnome-session"], "other sessions are left alone");
         let _ = std::fs::remove_file(&w);
+    }
+
+    fn session(id: &str) -> crate::data::Session {
+        crate::data::Session { id: id.into(), name: id.into(), cmd: vec![id.into()], desktops: String::new() }
+    }
+
+    // a plain syndr.desktop sorts before xcyos-syndr.desktop: picked first, the session skipped xcyos-session
+    #[test]
+    fn the_xcyos_desktop_comes_before_a_plain_syndr_session() {
+        let v: Vec<_> = ["niri", "syndr", "xcyos", "xcyos-syndr"].into_iter().map(session).collect();
+        assert_eq!(crate::data::default_session(&v, ""), 3);
+        assert_eq!(crate::data::default_session(&v, "niri"), 0, "the last session wins");
+        assert_eq!(crate::data::default_session(&v, "gone"), 3, "a removed last session falls back");
+        assert_eq!(crate::data::default_session(&v[..3], ""), 1);
+        assert_eq!(crate::data::default_session(&v[..1], ""), 0);
+        assert_eq!(crate::data::default_session(&[], ""), 0);
+    }
+
+    #[test]
+    fn without_a_session_file_xcyos_session_starts_syndr() {
+        assert_eq!(crate::data::fallback_cmd(|p| p == "xcyos-session"), vec!["xcyos-session", "syndr"]);
+        assert_eq!(crate::data::fallback_cmd(|_| false), vec!["syndr-session"]);
     }
 
     #[test]
